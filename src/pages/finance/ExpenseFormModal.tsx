@@ -6,6 +6,7 @@ import { Field, inputClass, inputCls } from '../../components/ui/Field';
 import { MoneyInput } from '../../components/ui/inputs';
 import { collectErrors, todayISO, validateAmount, validatePastDate } from '../../domain/validation';
 import type { Expense } from '../../types';
+import { categoryLook } from './categoryLook';
 
 export const EXPENSE_CATEGORIES = ['Building Rent', 'Electricity', 'Water', 'Gas', 'Staff Salary', 'Repair', 'Internet', 'Other'];
 
@@ -42,17 +43,24 @@ export default function ExpenseFormModal({
       <form noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <div className="mb-3">
           <label className="block font-label-md text-label-md text-on-surface-variant mb-1.5">{t('finance.category')}</label>
-          <div className="flex flex-wrap gap-2">
-            {EXPENSE_CATEGORIES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setForm({ ...form, category: c })}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold ${form.category === c ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface'}`}
-              >
-                {valueLabel('expenseCategory', c)}
-              </button>
-            ))}
+          <div className="grid grid-cols-4 gap-2">
+            {EXPENSE_CATEGORIES.map((c) => {
+              const on = form.category === c;
+              const look = categoryLook(c);
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setForm({ ...form, category: c })}
+                  className={`rounded-2xl py-2.5 px-1 flex flex-col items-center gap-1 border-2 transition-colors ${on ? 'border-on-surface bg-surface-container' : 'border-transparent'}`}
+                >
+                  <span className={`w-10 h-10 rounded-xl flex items-center justify-center ${look.tone}`}>
+                    <span className="material-symbols-outlined" style={{ fontSize: 20 }}>{look.icon}</span>
+                  </span>
+                  <span className="text-[10px] font-semibold leading-tight text-center line-clamp-2">{valueLabel('expenseCategory', c)}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
         <Field label={t('finance.amountRs')} error={errors.amount}>

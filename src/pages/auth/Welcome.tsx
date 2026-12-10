@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import HostelryLogo from '../../components/brand/HostelryLogo';
+import BrandMark from '../../components/brand/BrandMark';
 import LanguageToggle from '../../components/LanguageToggle';
 import { useAuth } from '../../contexts/AuthContext';
 import { saveOwner } from '../../lib/settings';
@@ -16,7 +16,7 @@ import { formatPhone, normalizePhone, validatePhone } from '../../domain/validat
 // already onboarded on mobile, this screen is skipped entirely (see
 // the isOnboardingDone() gate in App.tsx).
 export default function Welcome() {
-  const { hostel, refreshHostel } = useAuth();
+  const { account: hostel, refreshHostel } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [form, setForm] = useState({ name: hostel?.ownerName ?? '', hostelName: hostel?.name ?? '', phone: formatPhone(hostel?.phone) });
@@ -54,8 +54,8 @@ export default function Welcome() {
       <LanguageToggle className="absolute top-4 end-4 bg-surface-card text-on-surface custom-shadow" />
       <div className="w-full max-w-md bg-surface-card rounded-3xl p-lg custom-shadow">
         <div className="text-center mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-primary text-on-primary flex items-center justify-center mx-auto mb-4">
-            <HostelryLogo className="w-10 h-10" />
+          <div className="w-16 h-16 rounded-2xl bg-primary text-on-primary flex items-center justify-center mx-auto mb-4 overflow-hidden">
+            <BrandMark className="w-10 h-10" />
           </div>
           <h1 className="font-headline-md text-headline-md mb-1">{t('welcome.title')}</h1>
           <p className="text-body-sm text-on-surface-variant">{t('welcome.subtitle')}</p>

@@ -1,6 +1,6 @@
 import i18n from '../i18n';
 import { supabase } from './supabase';
-import { isMissingInDatabase, throwIfError } from './errors';
+import { isMissingInDatabase, throwIfError, UserError } from './errors';
 import type { Student, StudentProfile } from '../types';
 
 // Tenants are stored in the `students` table (shared with the Expo app).
@@ -60,7 +60,7 @@ export const updateStudentProfile = async (studentId: string, p: Partial<Student
   const payload = profilePayload(p);
   if (Object.keys(payload).length === 0) return;
   const { error } = await supabase.from('students').update(payload).eq('id', studentId);
-  if (error && isMissingInDatabase(error)) throw new Error(i18n.t('profile.needsUpdate'));
+  if (error && isMissingInDatabase(error)) throw new UserError(i18n.t('profile.needsUpdate'));
   throwIfError(error);
 };
 

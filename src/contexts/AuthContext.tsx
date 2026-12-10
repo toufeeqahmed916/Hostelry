@@ -5,11 +5,24 @@ import { getHostelForUser } from '../lib/settings';
 import i18n, { currentLanguage, isLang, savedLanguage, setLanguage } from '../i18n';
 import { Hostel } from '../types';
 import { isOnboardingDone } from '../lib/settings';
+import { clearOfflineData } from '../lib/queryClient';
+import { getMyHostels } from '../lib/hostels';
+import { isPlatformAdmin } from '../lib/admin';
+
+const CURRENT_KEY = 'hostelry_current_hostel';
 
 interface AuthContextValue {
   session: Session | null;
+  // The hostel being worked on now (switcher). All pages use this one.
   hostel: Hostel | null;
+  // The owner's own account (login id = hostel id): status and setup gates.
+  account: Hostel | null;
+  // Every hostel this login can open (1 for most owners).
+  hostels: Hostel[];
+  switchHostel: (id: string) => void;
   onboarded: boolean | null; // null = not yet known
+  // Hostelry staff allowed into /admin
+  isAdmin: boolean;
   loading: boolean;
   refreshHostel: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -33,15 +46,23 @@ const LAST_OPENED_KEY = 'hostelry_last_opened_at';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [hostel, setHostel] = useState<Hostel | null>(null);
+  const [account, setHostel] = useState<Hostel | null>(null);
+  const [hostels, setHostels] = useState<Hostel[]>([]);
+  const [currentId, setCurrentId] = useState<string | null>(() => {
+    try { return localStorage.getItem(CURRENT_KEY); } catch { return null; }
+  });
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const loadHostel = async (current: Session) => {
-    const data = await getHostelForUser(current.user.id);
+    const [data, admin] = await Promise.all([getHostelForUser(current.user.id), isPlatformAdmin().catch(() => false)]);
+    setIsAdmin(admin);
     applyPreferredLanguage(current).catch(() => undefined);
     if (data) {
       setHostel(data);
+      const list = data.status === 'active' ? await getMyHostels().catch(() => []) : [];
+      setHostels(list.length ? list : [{ ...data, isPrimary: true }]);
       if (data.status === 'active') {
         setOnboarded(await isOnboardingDone(data.id));
       } else {
@@ -85,11 +106,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await loadHostel(newSession);
       } else {
         setHostel(null);
+        setIsAdmin(false);
       }
     });
 
     return unsubscribe;
   }, []);
+
+  // The chosen hostel, if it is still one of ours and active; else the own account.
+  const chosen = hostels.find((h) => h.id === currentId && h.status === 'active');
+  const hostel: Hostel | null = account && chosen && chosen.id !== account.id ? { ...account, ...chosen, ownerName: account.ownerName, phone: account.phone } : account;
+
+  const switchHostel = (id: string) => {
+    setCurrentId(id);
+    try { localStorage.setItem(CURRENT_KEY, id); } catch { /* ignore */ }
+  };
 
   const refreshHostel = async () => {
     if (session) await loadHostel(session);
@@ -97,7 +128,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     localStorage.removeItem(LAST_OPENED_KEY);
+    localStorage.removeItem(CURRENT_KEY);
+    setCurrentId(null);
+    setHostels([]);
     await auth.signOut();
+    clearOfflineData();
   };
 
   const resetPassword = async (email: string): Promise<{ error: string | null }> => {
@@ -106,7 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, hostel, onboarded, loading, refreshHostel, signOut, resetPassword }}>
+    <AuthContext.Provider value={{ session, hostel, account, hostels, switchHostel, onboarded, isAdmin, loading, refreshHostel, signOut, resetPassword }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,8 +1,11 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
+import { pageTitle } from '../../lib/brandDocument';
+import { useBrand } from '../../contexts/BrandContext';
 import Sidebar from './Sidebar';
 import Topbar, { SearchBox } from './Topbar';
 import { useTranslation } from 'react-i18next';
 import MobileNav from './MobileNav';
+import PlanBanner from '../PlanBanner';
 
 export default function AppLayout({
   title,
@@ -20,6 +23,9 @@ export default function AppLayout({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
+  const { brand } = useBrand();
+  // Tab title: "Tenants | Al-Hamd Hostel"
+  useEffect(() => pageTitle(title), [title, brand.name]);
   return (
     <div className="min-h-screen bg-background text-on-background">
       <Sidebar />
@@ -31,6 +37,7 @@ export default function AppLayout({
               <SearchBox value={search ?? ''} onChange={onSearchChange} placeholder={searchPlaceholder ?? t('common.search')} />
             </div>
           )}
+          <PlanBanner />
           {children}
         </div>
       </main>

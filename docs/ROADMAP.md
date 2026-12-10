@@ -96,29 +96,29 @@ only when its "Done when" line is true.
 ## Phase 6: Their own branded app
 *Goal: each client sees their own hostel app, not "Hostelry".*
 
-- [ ] Branding resolved from subdomain before login (`alhamd.hostelry.pk`), public RPC returning only name, logo, colour
-- [ ] Brand applied to login, sidebar, title, favicon, theme colour, receipts, PDFs, WhatsApp signature
-- [ ] PWA with `vite-plugin-pwa`: installable, offline shell (works during bad signal), per-organization manifest (name, icons, colour) via Netlify Edge Function
-- [ ] Unsent forms saved locally and retried when internet returns
-- [ ] **Multiple hostels** per client: hostel switcher in top bar + "All hostels" combined view; separate rooms, staff, expenses
-- [ ] Global search (name, room, phone, CNIC), Ctrl+K on desktop
-- [ ] "Powered by Hostelry" only when `show_powered_by` is true
+- [x] Branding resolved from subdomain before login (`alhamd.hostelry.pk`), public RPC returning only name, logo, colour
+- [x] Brand applied to login, sidebar, title, favicon, theme colour, receipts, PDFs, WhatsApp signature
+- [x] PWA with `vite-plugin-pwa`: installable, offline shell (works during bad signal), per-organization manifest (name, icons, colour) (served by a Supabase function, works on Vercel or Netlify)
+- [x] Unsent forms saved locally and retried when internet returns
+- [x] **Multiple hostels** per client: hostel switcher in top bar + "All hostels" combined view; separate rooms, staff, expenses
+- [x] Global search (name, room, phone, CNIC), Ctrl+K on desktop
+- [x] "Powered by Hostelry" only when `show_powered_by` is true
 
 **Done when:** "Add to Home Screen" on a client's subdomain installs an app with their name and logo.
 
 ## Phase 7: Selling and onboarding clients
 *Goal: owners can request access, pay, and get a ready workspace without the platform owner touching code.*
 
-- [ ] Login page: **Sign in** + **Get access** only (no public signup, no Google)
-- [ ] Get access form: owner name, hostel name(s), city, WhatsApp, email, beds, plan, logo, brand colour, address, tenant contact; platform JazzCash/Easypaisa/bank/Raast details + amount; screenshot + TID upload; success "We'll WhatsApp you within 24 hours"
-- [ ] `/admin` for platform admins: requests (view proof, approve, reject with reason); organizations (plan, expiry, status, branding edit, extend, suspend)
-- [ ] Edge Function `approve-access` (service role, server-side only): creates user, organization, hostels, member, plan, expiry
-- [ ] Prefilled WhatsApp to the owner with link, email, temporary password
-- [ ] First login forces password change, then setup wizard: rooms → tenants / Excel import → payment accounts → receipt preview
-- [ ] Plan limits enforced in the database (beds, hostels)
-- [ ] Expiry banner 7 days before, 7-day grace, then read-only; **Renew** reuses the payment-proof form
-- [ ] Demo organization with sample Pakistani data and a demo login for sales calls
-- [ ] Netlify wildcard subdomain steps for the owner (`*.hostelry.pk`); custom domain option on top plan
+- [x] Login page: **Sign in** + **Get access** only (no public signup, no Google)
+- [x] Get access form: owner name, hostel name(s), city, WhatsApp, email, beds, plan, logo, brand colour, address, tenant contact; platform JazzCash/Easypaisa/bank/Raast details + amount; screenshot + TID upload; success "We'll WhatsApp you within 24 hours"
+- [x] `/admin` for platform admins: requests (view proof, approve, reject with reason); organizations (plan, expiry, status, branding edit, extend, suspend)
+- [x] Edge Function `approve-access` (service role, server-side only): creates user, organization, hostels, member, plan, expiry
+- [x] Prefilled WhatsApp to the owner with link, email, temporary password
+- [x] First login forces password change, then setup wizard: rooms → tenants / Excel import → payment accounts → receipt preview
+- [x] Plan limits enforced in the database (beds, hostels)
+- [x] Expiry banner 7 days before, 7-day grace, then read-only; **Renew** reuses the payment-proof form
+- [x] Demo organization with sample Pakistani data and a demo login for sales calls
+- [x] Wildcard subdomain steps for the owner (`*.hostelry.pk`, Vercel or Netlify); custom domain option on top plan (Pro)
 
 **Done when:** a new owner goes from "Get access" to a working branded workspace in one day, paid by JazzCash/Easypaisa.
 

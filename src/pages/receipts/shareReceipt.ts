@@ -1,4 +1,5 @@
 import i18n from '../../i18n';
+import { UserError } from '../../lib/errors';
 import { receiptLink, type Receipt } from '../../lib/receipts';
 import { buildWhatsAppLink } from '../../utils/whatsapp';
 import { formatMoneyIn } from '../../utils/format';
@@ -12,7 +13,7 @@ export async function receiptPng(node: HTMLElement): Promise<Blob> {
   const { toBlob } = await import('html-to-image');
   await document.fonts?.ready;
   const blob = await toBlob(node, { pixelRatio: 2, backgroundColor: '#ffffff', cacheBust: true });
-  if (!blob) throw new Error(i18n.t('receipt.imageFailed'));
+  if (!blob) throw new UserError(i18n.t('receipt.imageFailed'));
   return blob;
 }
 

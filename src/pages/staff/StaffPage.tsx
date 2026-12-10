@@ -7,7 +7,9 @@ import { SkeletonList } from '../../components/ui/Skeleton';
 import { valueLabel } from '../../i18n/labels';
 import AppLayout from '../../components/layout/AppLayout';
 import Modal from '../../components/ui/Modal';
-import { Badge, Field, inputCls } from '../../components/ui/Field';
+import { Field, inputCls } from '../../components/ui/Field';
+import Ring from '../../components/ui/Ring';
+import { Chips, Fab, HeroCard, HeroTile, ListCard, TopAdd } from '../../components/ui/kit';
 import { MoneyInput, PhoneInput } from '../../components/ui/inputs';
 import { collectErrors, formatPhone, normalizePhone, validateAmount, validatePhone, validateRequired } from '../../domain/validation';
 import { useAuth } from '../../contexts/AuthContext';
@@ -17,6 +19,15 @@ import { getCurrentPeriod } from '../../domain/period';
 import { useLocation } from 'react-router-dom';
 
 const ROLES = ['Warden', 'Guard', 'Cleaner', 'Cook', 'Manager'];
+export const ROLE_LOOK: Record<string, { icon: string; tone: string }> = {
+  Warden: { icon: 'shield_person', tone: 'bg-violet-500/10 text-violet-600' },
+  Guard: { icon: 'security', tone: 'bg-sky-500/10 text-sky-600' },
+  Cleaner: { icon: 'cleaning_services', tone: 'bg-emerald-500/10 text-emerald-600' },
+  Cook: { icon: 'skillet', tone: 'bg-orange-500/10 text-orange-600' },
+  Manager: { icon: 'manage_accounts', tone: 'bg-indigo-500/10 text-indigo-600' },
+};
+export const roleLook = (role: string) => ROLE_LOOK[role] ?? { icon: 'person', tone: 'bg-zinc-500/10 text-zinc-600' };
+type PayFilter = 'all' | 'paid' | 'unpaid';
 const emptyForm = { name: '', role: 'Warden', salary: 0, phone: '', active: true };
 
 export default function StaffPage() {
@@ -28,6 +39,7 @@ export default function StaffPage() {
   const [modalOpen, setModalOpen] = useState(false);
 const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState('');
+  const [payFilter, setPayFilter] = useState<PayFilter>('all');
   const [errors, setErrors] = useState<Partial<Record<'name' | 'salary' | 'phone', string>>>({});
   const { month, year } = getCurrentPeriod();
 
@@ -57,6 +69,7 @@ const [form, setForm] = useState(emptyForm);
   const totalSalary = staff.reduce((s, st) => s + st.salary, 0);
 const paidThisMonth = staff.filter((s) => isPaidThisMonth(s.id)).reduce((s, st) => s + st.salary, 0);
 const filteredStaff = staff.filter((s) => {
+  if (payFilter !== 'all' && isPaidThisMonth(s.id) !== (payFilter === 'paid')) return false;
   if (!search.trim()) return true;
   const q = search.trim().toLowerCase();
   return s.name.toLowerCase().includes(q) || s.role.toLowerCase().includes(q) || valueLabel('staffRole', s.role).includes(q) || (s.phone ?? '').includes(q);
@@ -77,25 +90,38 @@ useEffect(() => {
       search={search}
       onSearchChange={setSearch}
       searchPlaceholder={t('staff.searchPlaceholder')}
-      actions={
-        <button
-          onClick={() => { setErrors({}); setModalOpen(true); }}
-          className="px-4 py-2.5 bg-on-chrome text-chrome rounded-lg font-label-md text-label-md flex items-center gap-2 whitespace-nowrap"
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
-          {t('common.add')}
-        </button>
-      }
+      actions={<TopAdd label={t('common.add')} onClick={() => { setErrors({}); setModalOpen(true); }} />}
     >
-      {/* Summary */}
-      <div className="bg-primary text-on-primary rounded-2xl p-md custom-shadow">
-        <p className="text-xs opacity-60 tracking-wide">{t('staff.totalMonthly')}</p>
-        <p className="font-currency-display text-[28px] font-bold mt-1">{formatPKR(totalSalary)}</p>
-        <div className="flex items-center justify-between mt-2.5">
-          <p className="text-xs opacity-60">{t('staff.activeCount', { count: staff.length })}</p>
-          <p className="text-xs text-success-green font-semibold">{t('staff.paidThisMonth', { amount: formatPKR(paidThisMonth) })}</p>
+      {/* Summary: how much of this month's salary is paid */}
+      <HeroCard tone="from-violet-700 to-purple-900">
+        <div className="flex items-center gap-4">
+          <Ring pct={totalSalary ? Math.round((paidThisMonth / totalSalary) * 100) : 0} size={76} stroke={8}>
+            <span className="font-bold text-body-md leading-none">{totalSalary ? Math.round((paidThisMonth / totalSalary) * 100) : 0}%</span>
+            <span className="text-[9px] opacity-75 mt-0.5">{t('finance.paidShort')}</span>
+          </Ring>
+          <div className="min-w-0">
+            <p className="text-xs opacity-75">{t('staff.totalMonthly')}</p>
+            <p className="font-currency-display text-[28px] leading-tight truncate">{formatPKR(totalSalary)}</p>
+            <p className="text-xs opacity-75">{t('staff.activeCount', { count: staff.length })}</p>
+          </div>
         </div>
-      </div>
+        <div className="grid grid-cols-2 gap-2 mt-4">
+          <HeroTile icon="check_circle" tone="text-emerald-300" value={formatPKR(paidThisMonth)} label={t('staff.paidShort')} />
+          <HeroTile icon="hourglass_top" tone="text-amber-300" value={formatPKR(totalSalary - paidThisMonth)} label={t('staff.leftToPay')} />
+        </div>
+      </HeroCard>
+
+      {staff.length > 0 && (
+        <Chips
+          value={payFilter}
+          onChange={setPayFilter}
+          options={(['all', 'paid', 'unpaid'] as PayFilter[]).map((k) => ({
+            key: k,
+            label: t(`common.${k}`),
+            count: k === 'all' ? staff.length : staff.filter((x) => isPaidThisMonth(x.id) === (k === 'paid')).length,
+          }))}
+        />
+      )}
 
       {staffQ.isLoading && <SkeletonList rows={3} />}
       {!staffQ.isLoading && staff.length === 0 && (
@@ -108,30 +134,31 @@ useEffect(() => {
       )}
       {!staffQ.isLoading && staff.length > 0 && filteredStaff.length === 0 && <EmptyState icon="search_off" title={t('staff.noMatch', { search })} />}
 
-<div className="space-y-3">
-  {filteredStaff.map((s) => {
-          const paid = isPaidThisMonth(s.id);
-          return (
-            <button
-              key={s.id}
-              onClick={() => navigate(`/staff/${s.id}`)}
-              className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3 text-start hover:shadow-md transition-shadow"
-            >
-              <div className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: 'rgb(var(--c-tint-purple))' }}>
-                <span className="material-symbols-outlined" style={{ color: 'rgb(var(--c-accent-purple))', fontSize: 20 }}>person</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-body-lg text-body-lg truncate">{s.name}</p>
-                <p className="text-xs text-on-surface-variant">{valueLabel('staffRole', s.role)}{s.phone ? ` · ${formatPhone(s.phone)}` : ''}</p>
-              </div>
-              <div className="text-end shrink-0">
-                <p className="text-body-sm font-bold mb-1">{t('tenants.perMonth', { amount: formatPKR(s.salary) })}</p>
-                <Badge tone={paid ? 'success' : 'error'}>{paid ? t('common.paid') : t('common.unpaid')}</Badge>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+      {filteredStaff.length > 0 && (
+        <ListCard>
+          {filteredStaff.map((s) => {
+            const paid = isPaidThisMonth(s.id);
+            const look = roleLook(s.role);
+            return (
+              <button key={s.id} onClick={() => navigate(`/staff/${s.id}`)} className="w-full flex items-center gap-3 px-md py-3 text-start hover:bg-surface-container-low">
+                <span className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${look.tone}`}>
+                  <span className="material-symbols-outlined" style={{ fontSize: 22 }}>{look.icon}</span>
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-body-md font-bold truncate">{s.name}</span>
+                  <span className="block text-xs text-on-surface-variant truncate">{valueLabel('staffRole', s.role)}{s.phone ? ` · ${formatPhone(s.phone)}` : ''}</span>
+                </span>
+                <span className="text-end shrink-0">
+                  <span className="block text-body-sm font-bold">{formatPKR(s.salary)}</span>
+                  <span className={`block text-[11px] font-semibold ${paid ? 'text-success-green' : 'text-error'}`}>{paid ? t('common.paid') : t('common.unpaid')}</span>
+                </span>
+              </button>
+            );
+          })}
+        </ListCard>
+      )}
+
+      <Fab icon="person_add" label={t('dashboard.addStaff')} onClick={() => { setErrors({}); setModalOpen(true); }} />
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={t('dashboard.addStaff')}>
         <form noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
@@ -140,17 +167,23 @@ useEffect(() => {
           </Field>
           <div className="mb-3">
             <label className="block font-label-md text-label-md text-on-surface-variant mb-1.5">{t('staff.role')}</label>
-            <div className="flex flex-wrap gap-2">
-              {ROLES.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setForm({ ...form, role: r })}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold ${form.role === r ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface'}`}
-                >
-                  {valueLabel('staffRole', r)}
-                </button>
-              ))}
+            <div className="grid grid-cols-5 gap-1.5">
+              {ROLES.map((r) => {
+                const look = roleLook(r);
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setForm({ ...form, role: r })}
+                    className={`rounded-2xl py-2 flex flex-col items-center gap-1 border-2 transition-colors ${form.role === r ? 'border-on-surface bg-surface-container' : 'border-transparent'}`}
+                  >
+                    <span className={`w-10 h-10 rounded-xl flex items-center justify-center ${look.tone}`}>
+                      <span className="material-symbols-outlined" style={{ fontSize: 20 }}>{look.icon}</span>
+                    </span>
+                    <span className="text-[10px] font-semibold truncate max-w-full">{valueLabel('staffRole', r)}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -161,7 +194,7 @@ useEffect(() => {
               <PhoneInput value={form.phone} error={errors.phone} onChange={(phone) => setForm({ ...form, phone })} />
             </Field>
           </div>
-          <button type="submit" disabled={createMut.isPending} className="w-full py-3 bg-primary text-on-primary rounded-full font-label-md text-label-md">
+          <button type="submit" disabled={createMut.isPending} className="w-full py-3.5 bg-primary text-on-primary rounded-full font-bold disabled:opacity-60">
             {t('dashboard.addStaff')}
           </button>
         </form>

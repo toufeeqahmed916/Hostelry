@@ -1,10 +1,18 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import HostelryLogo from './components/brand/HostelryLogo';
+import type { Session } from '@supabase/supabase-js';
 import { useAuth } from './contexts/AuthContext';
+import { currentSlug } from './lib/branding';
+import BrandMark from './components/brand/BrandMark';
+import GlobalSearch from './components/GlobalSearch';
 import Login from './pages/auth/Login';
 import Pending from './pages/auth/Pending';
 import Welcome from './pages/auth/Welcome';
+import SetPassword from './pages/auth/SetPassword';
+const GetAccess = lazy(() => import('./pages/access/GetAccess'));
+const RenewPage = lazy(() => import('./pages/access/RenewPage'));
+const SetupWizard = lazy(() => import('./pages/setup/SetupWizard'));
+const AdminPage = lazy(() => import('./pages/admin/AdminPage'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const RoomsPage = lazy(() => import('./pages/rooms/RoomsPage'));
 const RoomDetailPage = lazy(() => import('./pages/rooms/RoomDetailPage'));
@@ -28,35 +36,67 @@ const PublicReceiptPage = lazy(() => import('./pages/receipts/PublicReceiptPage'
 function FullScreenLoader() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
-      <HostelryLogo className="w-16 h-16 text-on-surface-variant animate-pulse" />
+      <BrandMark className="w-16 h-16 text-on-surface-variant animate-pulse" />
     </div>
   );
 }
 
-// Gate order: logged in -> hostel account active -> onboarded (one-time
-// profile setup, shared with the mobile app via app_settings) -> app.
-// No PIN step — matches the mobile app's move to email/password only.
+// /h/alhamd: remember this hostel's look on this phone, then open the app.
+function HostelLink() {
+  const { session } = useAuth();
+  currentSlug(); // saves the slug from the address before we leave it
+  return <Navigate to={session ? '/' : '/login'} replace />;
+}
+
+// First login after approval: temporary password must be replaced, then
+// the setup wizard (both flags are set on the login by approve-access).
+const mustChangePassword = (s: Session | null) => s?.user.user_metadata?.must_change_password === true;
+const setupPending = (s: Session | null) => s?.user.user_metadata?.setup_pending === true;
+
+// Gate order: logged in -> own password -> hostel account active -> onboarded
+// (one-time profile setup, shared with the mobile app via app_settings) ->
+// setup wizard -> app. Hostelry admins without a hostel go to /admin.
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { session, hostel, onboarded, loading } = useAuth();
+  const { session, account: hostel, onboarded, loading, isAdmin } = useAuth();
 
   if (loading) return <FullScreenLoader />;
   if (!session) return <Navigate to="/login" replace />;
-  if (!hostel || hostel.status !== 'active') return <Navigate to="/pending" replace />;
+  if (mustChangePassword(session)) return <Navigate to="/set-password" replace />;
+  if (!hostel || hostel.status !== 'active') return <Navigate to={isAdmin ? '/admin' : '/pending'} replace />;
   if (onboarded === null) return <FullScreenLoader />; // still resolving
   if (!onboarded) return <Navigate to="/welcome" replace />;
+  if (setupPending(session)) return <Navigate to="/setup" replace />;
 
   return <>{children}</>;
 }
 
 export default function App() {
-  const { session, hostel, onboarded, loading } = useAuth();
+  const { session, account: hostel, onboarded, loading, isAdmin } = useAuth();
 
   return (
     <Suspense fallback={<FullScreenLoader />}>
+    {session && hostel?.status === 'active' && <GlobalSearch />}
     <Routes>
       {/* Public, no login: receipt links sent on WhatsApp */}
       <Route path="/r/:token" element={<PublicReceiptPage />} />
+      <Route path="/h/:slug" element={<HostelLink />} />
       <Route path="/login" element={!session ? <Login /> : <Navigate to="/" replace />} />
+      <Route path="/get-access" element={!session ? <GetAccess /> : <Navigate to="/" replace />} />
+      <Route
+        path="/set-password"
+        element={loading ? <FullScreenLoader /> : session && mustChangePassword(session) ? <SetPassword /> : <Navigate to="/" replace />}
+      />
+      <Route
+        path="/setup"
+        element={
+          loading ? <FullScreenLoader /> : session && hostel?.status === 'active' && setupPending(session) && !mustChangePassword(session) ? <SetupWizard /> : <Navigate to="/" replace />
+        }
+      />
+      <Route path="/renew" element={loading ? <FullScreenLoader /> : session && hostel ? <RenewPage /> : <Navigate to="/login" replace />} />
+      <Route
+        path="/admin"
+        element={loading ? <FullScreenLoader /> : !session ? <Navigate to="/login" replace /> : isAdmin ? <AdminPage /> : <Navigate to="/" replace />}
+      />
       <Route
         path="/pending"
         element={
@@ -90,6 +130,7 @@ export default function App() {
 <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
 <Route path="/more" element={<ProtectedRoute><MorePage /></ProtectedRoute>} />
 <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+<Route path="/profile/:section" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
 <Route path="/support" element={<ProtectedRoute><SupportPage /></ProtectedRoute>} />
 <Route path="/faqs" element={<ProtectedRoute><FAQsPage /></ProtectedRoute>} />
 <Route path="*" element={<Navigate to="/" replace />} />

@@ -40,10 +40,14 @@ export const toast = {
 // Turns raw errors into simple English. Weak signal is common, so network
 // failures get their own clear message.
 export const friendlyError = (err: unknown): string => {
+  if (err instanceof Error && (err as { userFacing?: boolean }).userFacing) return err.message;
   const msg = err instanceof Error ? err.message : String(err ?? '');
   const m = msg.toLowerCase();
   if (!navigator.onLine || m.includes('failed to fetch') || m.includes('network') || m.includes('load failed'))
     return i18n.t('errors.offline');
+  if (m.includes('hostelry_read_only')) return i18n.t('errors.readOnly');
+  if (m.includes('hostelry_plan_beds')) return i18n.t('errors.planBeds');
+  if (m.includes('hostelry_plan_hostels')) return i18n.t('errors.planHostels');
   if (m.includes('duplicate key')) return i18n.t('errors.duplicate');
   if (m.includes('violates foreign key')) return i18n.t('errors.linked');
   if (m.includes('permission denied') || m.includes('row-level security')) return i18n.t('errors.permission');

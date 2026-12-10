@@ -4,6 +4,7 @@ import AppLayout from '../components/layout/AppLayout';
 import { useOwnerProfile } from '../hooks/useOwnerProfile';
 import { changeLanguage } from '../components/LanguageToggle';
 import { currentLanguage } from '../i18n';
+import { useAuth } from '../contexts/AuthContext';
 
 interface Item { to: string; icon: string; label: string; desc: string }
 
@@ -54,6 +55,8 @@ export default function MorePage() {
   const { t } = useTranslation();
   const { ownerName, hostelName } = useOwnerProfile();
   const urdu = currentLanguage() === 'ur';
+  const { isAdmin } = useAuth();
+  const accountItems = isAdmin ? [...ACCOUNT, { to: '/admin', icon: 'admin_panel_settings', label: 'nav.admin', desc: 'more.adminDesc' }] : ACCOUNT;
 
   return (
     <AppLayout title={t('nav.more')}>
@@ -90,7 +93,7 @@ export default function MorePage() {
             </div>
             <span className="px-3 py-1.5 rounded-full bg-surface-container text-xs font-semibold">{urdu ? 'English' : 'اردو'}</span>
           </button>
-          <Group title={t('more.accountHelp')} items={ACCOUNT} />
+          <Group title={t('more.accountHelp')} items={accountItems} />
         </div>
       </div>
     </AppLayout>

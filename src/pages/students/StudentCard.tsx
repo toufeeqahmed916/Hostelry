@@ -1,62 +1,60 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import PartialPaymentModal from '../../components/PartialPaymentModal';
-import { formatDate, formatPKR } from '../../utils/format';
+import { formatPKR } from '../../utils/format';
 import StudentStatusBadge from './StudentStatusBadge';
+import { TenantAvatar } from './profile/TenantProfileCard';
 import type { StudentRowProps } from './StudentTableRow';
 import { useStudentPaymentInfo } from './useStudentPaymentInfo';
 
-// Phone-sized card for one tenant.
-export default function StudentCard({ student, hostelId, month, year, onView, onEdit, onDeactivate, onReactivate }: StudentRowProps) {
+const RAIL = { paid: 'bg-success-green', partial: 'bg-pending-amber', overdue: 'bg-error', unpaid: 'bg-pending-amber', upcoming: 'bg-outline-variant', inactive: 'bg-outline-variant' } as const;
+
+// Phone-sized card for one tenant: tap to open the profile. Edit and
+// "mark as left" live on the profile, so the card stays short.
+export default function StudentCard({ student, hostelId, month, year, onView, onReactivate }: StudentRowProps) {
   const { t } = useTranslation();
   const [payModalOpen, setPayModalOpen] = useState(false);
   const { payment, payMut, isPartiallyPaid, reminderLink, status } = useStudentPaymentInfo(student, hostelId, month, year);
+  const canCollect = student.active && payment && !payment.paid;
 
   return (
-    <div className="bg-surface-card rounded-xl p-md custom-shadow flex flex-col sm:flex-row sm:items-center gap-3">
-      <button onClick={onView} className="flex items-center gap-3 flex-1 min-w-0 text-start">
-        <div className="w-10 h-10 rounded-full bg-on-surface text-surface flex items-center justify-center font-semibold flex-shrink-0">
-          {student.name[0]?.toUpperCase()}
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="font-body-lg text-body-lg truncate">{student.name}</p>
-          <p className="text-xs text-on-surface-variant">
-            {student.roomName ?? t('tenants.noRoom')} · {student.bed} · {t('tenants.perMonth', { amount: formatPKR(student.rent) })} · {t('tenants.joinedOn', { date: formatDate(student.joinDate) })}
-          </p>
-          {isPartiallyPaid && payment && (
-            <p className="text-xs text-pending-amber font-medium mt-0.5">
-              {t('tenants.partialLine', { paid: formatPKR(payment.paidAmount), total: formatPKR(payment.amount), left: formatPKR(payment.amount - payment.paidAmount) })}
-              {payment.promiseDate ? ` · ${t('tenants.promised', { date: formatDate(payment.promiseDate) })}` : ''}
-            </p>
-          )}
-        </div>
-      </button>
-      <div className="flex items-center gap-2 flex-wrap">
-        <StudentStatusBadge status={status} student={student} variant="long" />
-        {student.active && payment && !payment.paid && (
-          <>
-            <button onClick={() => setPayModalOpen(true)} className="px-3 py-1.5 rounded-full bg-primary text-on-primary text-xs font-semibold">
-              {isPartiallyPaid ? t('finance.collectRest') : t('finance.markPaid')}
-            </button>
-            {reminderLink && (
-              <a href={reminderLink} target="_blank" rel="noreferrer" aria-label={t('finance.sendReminder')} className="p-1.5 rounded-full bg-success-green/10 hover:bg-success-green/20">
-                <span className="material-symbols-outlined text-success-green" style={{ fontSize: 18 }}>chat</span>
-              </a>
-            )}
-          </>
-        )}
-        <button onClick={onEdit} aria-label={t('common.edit')} className="p-1.5 rounded-full hover:bg-surface-container">
-          <span className="material-symbols-outlined" style={{ fontSize: 18 }}>edit</span>
+    <div className={`relative bg-surface-card rounded-2xl custom-shadow overflow-hidden ${student.active ? '' : 'opacity-70'}`}>
+      <span className={`absolute inset-y-3 start-0 w-1 rounded-e-full ${RAIL[status]}`} aria-hidden />
+      <div className="flex items-center gap-3 p-3 ps-4">
+        <button onClick={onView} className="flex items-center gap-3 flex-1 min-w-0 text-start">
+          <TenantAvatar student={student} size="w-12 h-12 text-lg" />
+          <span className="flex-1 min-w-0">
+            <span className="flex items-center gap-2">
+              <span className="font-bold text-body-md truncate">{student.name}</span>
+            </span>
+            <span className="block text-xs text-on-surface-variant truncate">
+              {[student.roomName ?? t('tenants.noRoom'), student.bed && t('tenants.bedLabel', { bed: student.bed })].filter(Boolean).join(' · ')}
+            </span>
+            <span className="block text-xs font-semibold mt-0.5 truncate">
+              {isPartiallyPaid && payment
+                ? <span className="text-pending-amber">{t('tenants.leftToPay', { amount: formatPKR(payment.amount - payment.paidAmount) })}</span>
+                : t('tenants.perMonth', { amount: formatPKR(student.rent) })}
+            </span>
+          </span>
         </button>
-        {student.active ? (
-          <button onClick={onDeactivate} className="p-1.5 rounded-full hover:bg-surface-container" aria-label={t('tenants.markLeft')}>
-            <span className="material-symbols-outlined rtl-flip" style={{ fontSize: 18 }}>logout</span>
-          </button>
-        ) : (
-          <button onClick={onReactivate} className="p-1.5 rounded-full hover:bg-surface-container" aria-label={t('tenants.reactivate')}>
-            <span className="material-symbols-outlined rtl-flip" style={{ fontSize: 18 }}>login</span>
-          </button>
-        )}
+
+        <div className="flex flex-col items-end gap-2 shrink-0">
+          <StudentStatusBadge status={status} student={student} />
+          {canCollect ? (
+            <div className="flex items-center gap-1.5">
+              {reminderLink && (
+                <a href={reminderLink} target="_blank" rel="noreferrer" aria-label={t('finance.sendReminder')} className="w-8 h-8 rounded-full bg-success-green/10 text-success-green flex items-center justify-center">
+                  <span className="material-symbols-outlined" style={{ fontSize: 17 }}>chat</span>
+                </a>
+              )}
+              <button onClick={() => setPayModalOpen(true)} className="h-8 px-3 rounded-full bg-primary text-on-primary text-xs font-bold active:scale-95 transition-transform">
+                {isPartiallyPaid ? t('finance.collectRest') : t('tenants.collect')}
+              </button>
+            </div>
+          ) : !student.active ? (
+            <button onClick={onReactivate} className="h-8 px-3 rounded-full bg-surface-container text-xs font-bold">{t('tenants.reactivate')}</button>
+          ) : null}
+        </div>
       </div>
 
       {payment && (

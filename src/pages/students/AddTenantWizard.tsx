@@ -10,6 +10,9 @@ import { availableBedsForRoom, occupantsForRoom } from '../../utils/beds';
 import { formatPKR } from '../../utils/format';
 import { PAY_MODES, type Guest, type PayMode, type Room, type Student } from '../../types';
 import type { StudentInput } from '../../lib/tenants';
+import { clearDraft, loadDraft, useDraft } from '../../hooks/useDraft';
+
+export const TENANT_DRAFT = 'add-tenant';
 
 // Add a tenant in 3 short steps: 1 person, 2 room and bed, 3 money.
 // Money taken at joining (security deposit and rent paid in advance)
@@ -50,11 +53,17 @@ export default function AddTenantWizard({ open, onClose, initialRoomId, initialB
   const [step, setStep] = useState(0);
   const [f, setF] = useState<Form>(blank());
   const [errors, setErrors] = useState<Errors>({});
+  const [restored, setRestored] = useState(false);
+  useDraft(TENANT_DRAFT, f, open && !!(f.name || f.phone || f.rent));
   const set = (patch: Partial<Form>) => setF((old) => ({ ...old, ...patch }));
 
   useEffect(() => {
     if (!open) return;
-    setF(blank(initialRoomId, initialBed));
+    // A form left half-filled (power cut, no signal) comes back as it was.
+    const draft = loadDraft<Form>(TENANT_DRAFT);
+    const fresh = blank(initialRoomId, initialBed);
+    setF(draft ? { ...fresh, ...draft, ...(initialRoomId ? { roomId: initialRoomId, bed: initialBed ?? '' } : {}) } : fresh);
+    setRestored(!!draft);
     setErrors({});
     setStep(0);
   }, [open, initialRoomId, initialBed]);
@@ -124,6 +133,14 @@ export default function AddTenantWizard({ open, onClose, initialRoomId, initialB
         ))}
       </ol>
 
+      {restored && (
+        <div className="mb-4 rounded-xl bg-tint-amber text-ink-amber px-3 py-2 text-xs flex items-center gap-2">
+          <span className="flex-1">{t('offline.draftRestored')}</span>
+          <button type="button" className="font-semibold underline" onClick={() => { clearDraft(TENANT_DRAFT); setF(blank(initialRoomId, initialBed)); setRestored(false); }}>
+            {t('offline.startAgain')}
+          </button>
+        </div>
+      )}
       <form noValidate onSubmit={(e) => { e.preventDefault(); if (step < 2) next(); else finish(); }}>
         {step === 0 && (
           <>

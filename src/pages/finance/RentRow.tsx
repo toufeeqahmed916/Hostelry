@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '../../components/ui/Field';
+import { Link } from 'react-router-dom';
 import PartialPaymentModal from '../../components/PartialPaymentModal';
 import { recordPartialPayment } from '../../lib/payments';
 import { todayISO } from '../../lib/errors';
@@ -13,7 +13,8 @@ import { useReminders } from '../../hooks/useReminders';
 import { useReceipts } from '../../hooks/useReceipts';
 import type { CollectValues } from '../../components/PartialPaymentModal';
 
-// One tenant's rent for the selected month (or lifetime total when period is null).
+// One tenant's rent for the selected month (or lifetime total when period is null),
+// on one line with round WhatsApp and Mark paid buttons.
 export default function RentRow({
   student, payment, period, hostelId, onChanged,
 }: {
@@ -59,31 +60,45 @@ export default function RentRow({
           ? t('finance.collectedSoFar', { amount: formatPKR(payment!.paidAmount) })
           : t('finance.notPaidYet');
 
+  const state = paid === undefined ? null : paid ? 'paid' : isPartiallyPaid ? 'partial' : 'unpaid';
+  const TONE = { paid: 'text-success-green', partial: 'text-pending-amber', unpaid: 'text-error' } as const;
+  const TILE = { paid: 'bg-tint-green text-ink-green', partial: 'bg-tint-amber text-ink-amber', unpaid: 'bg-tint-red text-ink-red' } as const;
+  const round = 'w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-transform';
+
   return (
-    <div className="bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3">
-      <div className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-sm shrink-0">{getInitials(student.name)}</div>
-      <div className="flex-1 min-w-0">
-        <p className="font-body-sm text-body-sm font-bold truncate">{student.name}</p>
-        <p className="text-xs text-on-surface-variant truncate">{[student.roomName, statusText].filter(Boolean).join(' · ')}</p>
-      </div>
-      <div className="flex items-center gap-2 shrink-0">
-        <span className="font-bold text-body-sm">{formatPKR(amount)}</span>
-        {paid !== undefined && (
-          <Badge tone={paid ? 'success' : isPartiallyPaid ? 'amber' : 'error'}>{paid ? t('common.paid') : isPartiallyPaid ? t('finance.partial') : t('common.unpaid')}</Badge>
+    <div className="flex items-center gap-3 px-md py-3">
+      <Link to={`/students/${student.id}`} className="flex items-center gap-3 flex-1 min-w-0">
+        <span className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${state ? TILE[state] : 'bg-surface-container'}`}>{getInitials(student.name)}</span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-body-sm font-bold truncate">{student.name}</span>
+          <span className="block text-xs text-on-surface-variant truncate">{[student.roomName, statusText].filter(Boolean).join(' · ')}</span>
+        </span>
+      </Link>
+      <span className="text-end shrink-0">
+        <span className="block font-bold text-body-sm">{formatPKR(amount)}</span>
+        {state && (
+          <span className={`block text-[11px] font-semibold ${TONE[state]}`}>
+            {state === 'paid' ? t('common.paid') : state === 'partial' ? t('finance.partial') : t('common.unpaid')}
+          </span>
         )}
-        {period && payment && !payment.paid && (
-          <>
-            <button onClick={() => setPayModalOpen(true)} className="px-3 py-1.5 rounded-full bg-primary text-on-primary text-xs font-semibold">
-              {isPartiallyPaid ? t('finance.collectRest') : t('finance.markPaid')}
-            </button>
-            {reminderLink && (
-              <a href={reminderLink} target="_blank" rel="noreferrer" aria-label={t('finance.sendReminder')} className="p-1.5 rounded-full bg-success-green/10">
-                <span className="material-symbols-outlined text-success-green" style={{ fontSize: 18 }}>chat</span>
-              </a>
-            )}
-          </>
-        )}
-      </div>
+      </span>
+      {period && payment && !payment.paid && (
+        <>
+          {reminderLink && (
+            <a href={reminderLink} target="_blank" rel="noreferrer" aria-label={t('finance.sendReminder')} className={`${round} bg-success-green/10 text-success-green`}>
+              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>chat</span>
+            </a>
+          )}
+          <button
+            onClick={() => setPayModalOpen(true)}
+            aria-label={isPartiallyPaid ? t('finance.collectRest') : t('finance.markPaid')}
+            title={isPartiallyPaid ? t('finance.collectRest') : t('finance.markPaid')}
+            className={`${round} bg-primary text-on-primary`}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: 18 }}>check</span>
+          </button>
+        </>
+      )}
 
       {payment && (
         <PartialPaymentModal

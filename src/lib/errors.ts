@@ -1,3 +1,9 @@
+// An error whose message is already written for the owner (translated).
+// friendlyError() shows it as it is instead of "Something went wrong".
+export class UserError extends Error {
+  readonly userFacing = true;
+}
+
 // Supabase returns { data, error }; turn any error into a thrown Error so
 // React Query (and the global error toast) can catch it.
 export const throwIfError = (error: { message: string } | null | undefined): void => {

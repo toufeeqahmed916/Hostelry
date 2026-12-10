@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
+import { useBrand } from '../contexts/BrandContext';
 import { useOwnerProfile } from './useOwnerProfile';
 import { getCollectionSettings } from '../lib/organization';
 import { currentLanguage } from '../i18n';
@@ -32,13 +33,16 @@ export interface ReminderArgs {
 export function useReminders() {
   const settings = useCollectionSettings();
   const { hostelName } = useOwnerProfile();
+  const { brand } = useBrand();
+  // Signed with the hostel's own app name once it has branding.
+  const signature = (brand.slug || brand.logoUrl ? brand.name : hostelName) || 'Hostel';
 
   const message = ({ student, amount, month, year }: ReminderArgs): string => {
     const lang: ReminderLang = student.reminderLanguage ?? currentLanguage();
     return buildReminder({
       lang,
       name: student.name,
-      hostel: hostelName || 'Hostel',
+      hostel: signature,
       amount,
       month,
       year,

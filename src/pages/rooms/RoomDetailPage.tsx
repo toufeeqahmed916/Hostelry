@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SkeletonList } from '../../components/ui/Skeleton';
+import Ring from '../../components/ui/Ring';
 import { valueLabel } from '../../i18n/labels';
 import AppLayout from '../../components/layout/AppLayout';
 import { useAuth } from '../../contexts/AuthContext';
@@ -10,10 +12,14 @@ import { toast } from '../../components/ui/toast';
 import { deleteRoom, getAllRooms } from '../../lib/rooms';
 import { getAllGuests } from '../../lib/guests';
 import { getAllStudents } from '../../lib/tenants';
-import { allBedsForRoom } from '../../utils/beds';
+import { getAllPayments } from '../../lib/payments';
+import { rentStatus } from '../../domain/collection';
+import { occupantsForRoom } from '../../utils/beds';
 import { getDaysRemaining } from '../../utils/dates';
 import { formatPKR, getInitials } from '../../utils/format';
+import { BED_TONES, BedGrid, BedLegend } from './RoomCard';
 
+// One room: header card with how full it is, the bed map, and who lives here.
 export default function RoomDetailPage() {
   const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
@@ -26,10 +32,21 @@ export default function RoomDetailPage() {
   const roomsQ = useQuery({ queryKey: ['rooms', hostelId], queryFn: () => getAllRooms(hostelId) });
   const studentsQ = useQuery({ queryKey: ['students', hostelId], queryFn: () => getAllStudents(hostelId) });
   const guestsQ = useQuery({ queryKey: ['guests', hostelId], queryFn: () => getAllGuests(hostelId) });
+  const paymentsQ = useQuery({ queryKey: ['payments-all', hostelId], queryFn: () => getAllPayments(hostelId) });
+  const students = studentsQ.data ?? [];
 
   const room = (roomsQ.data ?? []).find((r) => r.id === roomId);
-  const occupants = (studentsQ.data ?? []).filter((s) => s.roomId === roomId && s.active);
-  const guestOccupants = (guestsQ.data ?? []).filter((g) => g.roomId === roomId && g.active);
+  const tenants = students.filter((s) => s.roomId === roomId && s.active);
+  const guests = (guestsQ.data ?? []).filter((g) => g.roomId === roomId && g.active);
+  const occupants = occupantsForRoom(roomId ?? '', students, guestsQ.data ?? []);
+  const statusOf = useMemo(() => {
+    const payments = paymentsQ.data ?? [];
+    const byId = new Map(students.map((s) => [s.id, s]));
+    return (id: string) => {
+      const s = byId.get(id);
+      return s ? rentStatus(s, payments) : 'paid';
+    };
+  }, [students, paymentsQ.data]);
 
   const deleteMut = useMutation({
     mutationFn: () => deleteRoom(roomId!),
@@ -38,17 +55,12 @@ export default function RoomDetailPage() {
   });
 
   if (roomsQ.isLoading) {
-    return (
-      <AppLayout title={t('rooms.detail')}>
-        <SkeletonList rows={3} />
-      </AppLayout>
-    );
+    return <AppLayout title={t('rooms.detail')}><SkeletonList rows={3} /></AppLayout>;
   }
-
   if (!room) {
     return (
       <AppLayout title={t('rooms.detail')}>
-        <div className="bg-surface-card rounded-xl p-lg text-center custom-shadow">
+        <div className="bg-surface-card rounded-3xl p-lg text-center custom-shadow">
           <p className="text-body-sm text-on-surface-variant">{t('rooms.notFound')}</p>
           <button onClick={() => navigate('/rooms')} className="mt-3 px-5 py-2 bg-primary text-on-primary rounded-full text-body-sm font-semibold">{t('rooms.backToList')}</button>
         </div>
@@ -56,180 +68,106 @@ export default function RoomDetailPage() {
     );
   }
 
-  const totalOccupied = occupants.length + guestOccupants.length;
-  const vacantBeds = room.beds - totalOccupied;
-
-  const allBeds = allBedsForRoom(room.beds).map((label) => ({
-    label,
-    student: occupants.find((s) => s.bed === label) ?? null,
-    guest: guestOccupants.find((g) => g.bed === label) ?? null,
-  }));
+  const used = occupants.length;
+  const vacant = room.beds - used;
+  const pct = room.beds ? Math.round((used / room.beds) * 100) : 0;
+  const rentTotal = tenants.reduce((s, x) => s + x.rent, 0);
 
   const handleDelete = async () => {
-    if (totalOccupied > 0) {
-      toast.error(t('rooms.stillOccupied', { room: room.name, count: totalOccupied }));
+    if (used > 0) {
+      toast.error(t('rooms.stillOccupied', { room: room.name, count: used }));
       return;
     }
     if (await confirm({ title: t('rooms.deleteTitle', { room: room.name }), message: t('rooms.cannotUndo'), danger: true })) deleteMut.mutate();
   };
 
-  const goAddStudent = () => navigate('/students', { state: { openAddForRoom: room.id } });
-  const goAddGuest = () => navigate('/guests', { state: { openAddForRoom: room.id } });
+  const roundBtn = 'w-10 h-10 rounded-full bg-white/15 flex items-center justify-center';
 
   return (
     <AppLayout title={t('rooms.detail')}>
-      <div className="flex items-center gap-3">
-        <button onClick={() => navigate('/rooms')} aria-label={t('common.back')} className="p-2 rounded-full hover:bg-surface-container">
-          <span className="material-symbols-outlined rtl-flip">arrow_back</span>
-        </button>
-        <h1 className="font-headline-md text-headline-md flex-1">{t('rooms.detail')}</h1>
-        <button onClick={() => navigate('/rooms')} className="p-2 rounded-full hover:bg-surface-container" title={t('rooms.editFromList')} aria-label={t('rooms.editFromList')}>
-          <span className="material-symbols-outlined" style={{ fontSize: 20 }}>edit</span>
-        </button>
-        <button onClick={handleDelete} className="p-2 rounded-full hover:bg-surface-container" title={t('rooms.deleteRoom')} aria-label={t('rooms.deleteRoom')}>
-          <span className="material-symbols-outlined text-error" style={{ fontSize: 20 }}>delete</span>
-        </button>
-      </div>
-
-      {/* Room info */}
-      <div className="bg-surface-card rounded-2xl p-md custom-shadow">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="font-headline-md text-headline-md">{room.name}</h2>
-            <p className="text-body-sm text-on-surface-variant">{valueLabel('roomType', room.type)} · {t('rooms.floorN', { floor: room.floor })}</p>
+      <div className="max-w-2xl mx-auto w-full space-y-lg">
+        <section className="rounded-3xl bg-gradient-to-br from-sky-600 to-blue-800 text-white p-md md:p-lg custom-shadow-lg relative overflow-hidden">
+          <div className="absolute -top-20 -end-20 w-56 h-56 rounded-full bg-white/5" aria-hidden />
+          <div className="flex items-center gap-2 relative">
+            <button onClick={() => navigate('/rooms')} aria-label={t('common.back')} className={roundBtn}>
+              <span className="material-symbols-outlined rtl-flip" style={{ fontSize: 20 }}>arrow_back</span>
+            </button>
+            <span className="flex-1" />
+            <button onClick={() => navigate('/rooms', { state: { openEditFor: room.id } })} aria-label={t('common.edit')} className={roundBtn}>
+              <span className="material-symbols-outlined" style={{ fontSize: 20 }}>edit</span>
+            </button>
+            <button onClick={handleDelete} aria-label={t('rooms.deleteRoom')} className={roundBtn}>
+              <span className="material-symbols-outlined" style={{ fontSize: 20 }}>delete</span>
+            </button>
           </div>
-          <span className={`px-3 py-1.5 rounded-full text-xs font-bold ${vacantBeds > 0 ? 'bg-success-green/10 text-success-green' : 'bg-error-container text-on-error-container'}`}>
-            {t('rooms.vacantCount', { count: vacantBeds })}
-          </span>
-        </div>
-        <div className="grid grid-cols-4 gap-2">
-          <StatChip label={t('common.total')} value={room.beds} bg="rgb(var(--c-surface-container))" color="rgb(var(--c-primary))" />
-          <StatChip label={t('nav.tenants')} value={occupants.length} bg="rgb(var(--c-tint-green))" color="rgb(var(--c-ink-green))" />
-          <StatChip label={t('nav.guests')} value={guestOccupants.length} bg="rgb(var(--c-tint-cyan))" color="rgb(var(--c-accent-cyan))" />
-          <StatChip label={t('rooms.empty')} value={vacantBeds} bg="rgb(var(--c-surface-container))" color="rgb(var(--c-primary))" />
-        </div>
-      </div>
+          <div className="flex items-center gap-4 mt-3 relative">
+            <Ring pct={pct} size={76} stroke={8}>
+              <span className="font-bold text-body-md leading-none">{used}/{room.beds}</span>
+              <span className="text-[9px] opacity-80 mt-0.5">{t('rooms.beds')}</span>
+            </Ring>
+            <div className="min-w-0">
+              <h1 className="font-headline-sm text-headline-sm truncate">{room.name}</h1>
+              <p className="text-xs opacity-80">{valueLabel('roomType', room.type)} · {t('rooms.floorN', { floor: room.floor })}</p>
+              <span className="inline-block mt-1.5 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold">
+                {vacant > 0 ? t('rooms.vacantCount', { count: vacant }) : t('rooms.full')}
+              </span>
+            </div>
+          </div>
+          {rentTotal > 0 && <p className="text-xs opacity-80 mt-3 relative">{t('rooms.rentFromRoom', { amount: formatPKR(rentTotal) })}</p>}
+        </section>
 
-      {/* Legend */}
-      <div className="flex gap-4 px-1">
-        <LegendDot color="rgb(var(--c-primary))" label={t('rooms.tenant')} />
-        <LegendDot color="rgb(var(--c-accent-cyan))" label={t('rooms.guest')} />
-        <LegendDot color="rgb(var(--c-surface-container))" label={t('rooms.empty')} outline />
-      </div>
+        <section className="bg-surface-card rounded-3xl p-md custom-shadow space-y-3">
+          <h3 className="font-headline-sm text-headline-sm">{t('rooms.bedLayout')}</h3>
+          <BedLegend />
+          <BedGrid room={room} occupants={occupants} statusOf={statusOf} big />
+        </section>
 
-      {/* Bed layout */}
-      <div>
-        <h3 className="font-headline-sm text-headline-sm mb-3">{t('rooms.bedLayout')}</h3>
-        <div className="grid grid-cols-3 gap-2">
-          {allBeds.map((b) => {
-            const isEmpty = !b.student && !b.guest;
-            const daysLeft = b.guest ? getDaysRemaining(b.guest.checkOutDate) : null;
-            return (
-              <button
-                key={b.label}
-                onClick={() => {
-                  if (b.student) navigate('/students');
-                  else if (b.guest) navigate('/guests');
-                  else goAddStudent();
-                }}
-                className="rounded-xl p-3 flex flex-col items-center text-center"
-                style={{ backgroundColor: b.guest ? 'rgb(var(--c-accent-cyan))' : b.student ? 'rgb(var(--c-primary))' : 'rgb(var(--c-surface-container))' }}
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: 20, color: isEmpty ? 'rgb(var(--c-muted))' : 'rgb(var(--c-on-primary))' }}>bed</span>
-                <span className="text-xs font-bold mt-1" style={{ color: isEmpty ? 'rgb(var(--c-muted))' : 'rgb(var(--c-on-primary))' }}>{b.label}</span>
-                <span className="text-[10px] mt-0.5 truncate w-full" style={{ color: isEmpty ? 'rgb(var(--c-muted))' : 'rgb(var(--c-on-primary) / 0.85)' }}>
-                  {b.student ? b.student.name.split(' ')[0] : b.guest ? b.guest.name.split(' ')[0] : t('rooms.empty')}
+        <section className="bg-surface-card rounded-3xl custom-shadow overflow-hidden">
+          <h3 className="font-headline-sm text-headline-sm px-md pt-md pb-1">{t('rooms.whoLivesHere')}</h3>
+          {tenants.length === 0 && guests.length === 0 && <p className="text-body-sm text-on-surface-variant px-md pb-md">{t('rooms.noTenants')}</p>}
+          <div className="divide-y divide-border-subtle">
+            {tenants.map((s) => (
+              <button key={s.id} onClick={() => navigate(`/students/${s.id}`)} className="w-full flex items-center gap-3 px-md py-3 text-start hover:bg-surface-container-low">
+                <span className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${BED_TONES[statusOf(s.id)].tile}`}>{getInitials(s.name)}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-body-sm font-bold truncate">{s.name}</span>
+                  <span className="block text-xs text-on-surface-variant truncate">{s.bed} · {t('tenants.perMonth', { amount: formatPKR(s.rent) })}</span>
                 </span>
-                {b.guest && daysLeft !== null && (
-                  <span className="mt-1 px-1.5 py-0.5 rounded bg-on-primary/20 text-[8px] font-bold text-on-primary">
-                    {daysLeft < 0 ? t('guests.overdueShort') : daysLeft === 0 ? t('guests.lastDay') : t('guests.daysLeftShort', { count: daysLeft })}
-                  </span>
-                )}
-                {isEmpty && <span className="text-[9px] text-outline-variant mt-1">{t('rooms.tapToAdd')}</span>}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Students */}
-      <div>
-        <h3 className="font-headline-sm text-headline-sm mb-3">{t('nav.tenants')}</h3>
-        {occupants.length === 0 ? (
-          <p className="text-body-sm text-on-surface-variant">{t('rooms.noTenants')}</p>
-        ) : (
-          <div className="space-y-2">
-            {occupants.map((s) => (
-              <button key={s.id} onClick={() => navigate(`/students/${s.id}`)} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3 text-start">
-                <div className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-sm shrink-0">{getInitials(s.name)}</div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-body-sm font-bold truncate">{s.name}</p>
-                  <p className="text-xs text-on-surface-variant">{s.bed} · {t('tenants.perMonth', { amount: formatPKR(s.rent) })}</p>
-                </div>
+                <span className="text-[11px] font-semibold text-on-surface-variant">{t(`bedMap.${statusOf(s.id)}`)}</span>
                 <span className="material-symbols-outlined text-outline-variant rtl-flip" style={{ fontSize: 18 }}>chevron_right</span>
               </button>
             ))}
-          </div>
-        )}
-      </div>
-
-      {/* Guests */}
-      {guestOccupants.length > 0 && (
-        <div>
-          <h3 className="font-headline-sm text-headline-sm mb-3">{t('nav.guests')}</h3>
-          <div className="space-y-2">
-            {guestOccupants.map((g) => {
+            {guests.map((g) => {
               const daysLeft = getDaysRemaining(g.checkOutDate);
-              const overdue = daysLeft < 0;
               return (
-                <button key={g.id} onClick={() => navigate(`/guests/${g.id}`)} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3 text-start">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm text-on-primary shrink-0" style={{ backgroundColor: 'rgb(var(--c-accent-cyan))' }}>{getInitials(g.name)}</div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-body-sm font-bold truncate">{g.name}</p>
-                    <p className="text-xs text-on-surface-variant">{g.bed} · {t('finance.dayStay', { count: g.days })}</p>
-                  </div>
-                  <div className="text-end shrink-0">
-                    <p className="text-body-sm font-bold">{formatPKR(g.totalAmount)}</p>
-                    <span className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold ${overdue ? 'bg-error-container text-on-error-container' : 'bg-tint-cyan text-accent-cyan'}`}>
-                      {overdue ? t('guests.daysOverdueShort', { count: Math.abs(daysLeft) }) : daysLeft === 0 ? t('guests.lastDay') : t('guests.daysLeftShort', { count: daysLeft })}
-                    </span>
-                  </div>
+                <button key={g.id} onClick={() => navigate(`/guests/${g.id}`)} className="w-full flex items-center gap-3 px-md py-3 text-start hover:bg-surface-container-low">
+                  <span className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${BED_TONES.guest.tile}`}>{getInitials(g.name)}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-body-sm font-bold truncate">{g.name}</span>
+                    <span className="block text-xs text-on-surface-variant truncate">{g.bed} · {t('finance.dayStay', { count: g.days })}</span>
+                  </span>
+                  <span className={`text-[11px] font-semibold ${daysLeft < 0 ? 'text-error' : 'text-accent-blue'}`}>
+                    {daysLeft < 0 ? t('guests.daysOverdueShort', { count: Math.abs(daysLeft) }) : daysLeft === 0 ? t('guests.lastDay') : t('guests.daysLeftShort', { count: daysLeft })}
+                  </span>
                 </button>
               );
             })}
           </div>
-        </div>
-      )}
+        </section>
 
-      {/* Actions */}
-      <div className="flex gap-3">
-        <button onClick={goAddStudent} className="flex-1 py-3.5 bg-primary text-on-primary rounded-2xl font-label-md text-label-md flex items-center justify-center gap-2">
-          <span className="material-symbols-outlined" style={{ fontSize: 18 }}>person_add</span>
-          {t('dashboard.addTenant')}
-        </button>
-        <button onClick={goAddGuest} className="flex-1 py-3.5 rounded-2xl font-label-md text-label-md flex items-center justify-center gap-2 text-on-primary" style={{ backgroundColor: 'rgb(var(--c-accent-cyan))' }}>
-          <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
-          {t('guests.add')}
-        </button>
+        {vacant > 0 && (
+          <div className="grid grid-cols-2 gap-3">
+            <button onClick={() => navigate('/students', { state: { openAddForRoom: room.id } })} className="py-3.5 bg-primary text-on-primary rounded-full font-bold text-body-sm flex items-center justify-center gap-2">
+              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>person_add</span>
+              {t('dashboard.addTenant')}
+            </button>
+            <button onClick={() => navigate('/guests', { state: { openAddForRoom: room.id } })} className="py-3.5 bg-tint-blue text-accent-blue rounded-full font-bold text-body-sm flex items-center justify-center gap-2">
+              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
+              {t('guests.add')}
+            </button>
+          </div>
+        )}
       </div>
     </AppLayout>
-  );
-}
-
-function StatChip({ label, value, bg, color }: { label: string; value: number; bg: string; color: string }) {
-  return (
-    <div className="rounded-lg p-2 text-center" style={{ backgroundColor: bg }}>
-      <p className="text-[10px] font-semibold tracking-wide mb-0.5" style={{ color }}>{label}</p>
-      <p className="text-base font-bold" style={{ color }}>{value}</p>
-    </div>
-  );
-}
-
-function LegendDot({ color, label, outline }: { color: string; label: string; outline?: boolean }) {
-  return (
-    <div className="flex items-center gap-1.5">
-      <span className="w-3 h-3 rounded" style={{ backgroundColor: color, border: outline ? '1px solid rgb(var(--c-outline-variant))' : 'none' }} />
-      <span className="text-xs text-on-surface-variant">{label}</span>
-    </div>
   );
 }

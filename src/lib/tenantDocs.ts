@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { UserError } from './errors';
 import i18n from '../i18n';
 import { compressImage } from '../utils/image';
 
@@ -14,11 +15,11 @@ export const uploadTenantDoc = async (
   kind: TenantDocKind,
   file: File
 ): Promise<string> => {
-  if (!organizationId) throw new Error(i18n.t('profile.needsUpdate'));
+  if (!organizationId) throw new UserError(i18n.t('profile.needsUpdate'));
   const small = await compressImage(file, kind === 'photo' ? 800 : 1600);
   const path = `${organizationId}/students/${studentId}/${kind}-${Date.now()}.jpg`;
   const { error } = await supabase.storage.from('tenant-docs').upload(path, small, { contentType: small.type, upsert: false });
-  if (error) throw new Error(i18n.t('profile.uploadFailed'));
+  if (error) throw new UserError(i18n.t('profile.uploadFailed'));
   return path;
 };
 

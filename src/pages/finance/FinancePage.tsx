@@ -28,7 +28,7 @@ const TIME_FILTERS: { key: TimeFilter; label: string }[] = [
 ];
 
 const pill = (active: boolean) =>
-  `px-4 py-2 rounded-full text-body-sm font-semibold shrink-0 border ${active ? 'bg-on-surface text-surface border-on-surface' : 'border-border-subtle text-on-surface-variant hover:bg-surface-container'}`;
+  `h-9 px-4 rounded-full text-body-sm font-semibold shrink-0 border ${active ? 'bg-on-surface text-surface border-on-surface' : 'bg-surface-card border-border-subtle text-on-surface-variant'}`;
 
 const inPeriod = (date: string, period: Period | null) => {
   if (!period) return true;
@@ -69,6 +69,15 @@ export default function FinancePage() {
 
   const expensesInPeriod = expenses.filter((e) => inPeriod(e.date, period));
   const filteredExpenses = expensesInPeriod.filter((e) => statusFilter === 'all' || (statusFilter === 'paid' ? e.paid : !e.paid));
+  const statusCount = (f: StatusFilter) => {
+    if (tab === 'expense') return expensesInPeriod.filter((e) => f === 'all' || (f === 'paid' ? e.paid : !e.paid)).length;
+    const studs = totals.studentsInPeriod.filter((st) => {
+      if (!period || f === 'all') return true;
+      const paid = totals.paymentOf(st.id)?.paid ?? false;
+      return f === 'paid' ? paid : !paid;
+    }).length;
+    return studs + (f === 'unpaid' ? 0 : totals.guestsInPeriod.length);
+  };
   const totalExp = expensesInPeriod.reduce((s, e) => s + e.amount, 0);
   const paidExp = expensesInPeriod.filter((e) => e.paid).reduce((s, e) => s + e.amount, 0);
 
@@ -109,36 +118,40 @@ export default function FinancePage() {
             <span className="material-symbols-outlined" style={{ fontSize: 16 }}>event</span>
             {periodText}
           </span>
-          <button onClick={() => setModalOpen(true)} className="px-4 py-2.5 bg-on-chrome text-chrome rounded-lg font-label-md text-label-md flex items-center gap-2 whitespace-nowrap">
+          <button onClick={() => setModalOpen(true)} className="hidden md:flex px-4 py-2.5 bg-on-chrome text-chrome rounded-lg font-label-md text-label-md items-center gap-2 whitespace-nowrap">
             <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
             {t('finance.record')}
           </button>
         </>
       }
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="bg-surface-container p-1 rounded-xl flex">
-          {(['income', 'expense'] as TabType[]).map((k) => (
-            <button
-              key={k}
-              onClick={() => { setTab(k); setStatusFilter('all'); }}
-              className={`px-8 py-2 rounded-lg text-body-sm font-semibold transition-all ${tab === k ? 'bg-on-surface text-surface' : 'text-on-surface-variant hover:text-on-surface'}`}
-            >
-              {k === 'income' ? t('dashboard.income') : t('dashboard.expenses')}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-2 overflow-x-auto no-scrollbar">
-          {TIME_FILTERS.map((f) => (
-            <button key={f.key} onClick={() => { setTimeFilter(f.key); setCustomMonth(null); }} className={pill(timeFilter === f.key)}>
-              {t(f.label)}
-            </button>
-          ))}
-          <button onClick={() => setShowMonthPicker(true)} className={`${pill(timeFilter === 'custom')} flex items-center gap-1.5`}>
-            <span className="material-symbols-outlined" style={{ fontSize: 15 }}>calendar_month</span>
-            {customBtnLabel}
+      {/* Income / Expenses switch, then the period chips */}
+      <div className="bg-surface-container rounded-full p-1 grid grid-cols-2 gap-1 max-w-md" role="tablist">
+        {(['income', 'expense'] as TabType[]).map((k) => (
+          <button
+            key={k}
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => { setTab(k); setStatusFilter('all'); }}
+            className={`rounded-full py-2.5 text-body-sm font-semibold flex items-center justify-center gap-1.5 transition-all ${tab === k ? 'bg-surface-card shadow-sm text-on-surface' : 'text-on-surface-variant'}`}
+          >
+            <span className={`material-symbols-outlined ${tab === k ? (k === 'income' ? 'text-success-green' : 'text-error') : ''}`} style={{ fontSize: 18 }}>
+              {k === 'income' ? 'south_west' : 'north_east'}
+            </span>
+            {k === 'income' ? t('dashboard.income') : t('dashboard.expenses')}
           </button>
-        </div>
+        ))}
+      </div>
+      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-md px-md md:mx-0 md:px-0 -mt-2">
+        {TIME_FILTERS.map((f) => (
+          <button key={f.key} onClick={() => { setTimeFilter(f.key); setCustomMonth(null); }} className={pill(timeFilter === f.key)}>
+            {t(f.label)}
+          </button>
+        ))}
+        <button onClick={() => setShowMonthPicker(true)} className={`${pill(timeFilter === 'custom')} flex items-center gap-1.5`}>
+          <span className="material-symbols-outlined" style={{ fontSize: 15 }}>calendar_month</span>
+          {customBtnLabel}
+        </button>
       </div>
 
       <FinanceOverview
@@ -153,21 +166,20 @@ export default function FinancePage() {
         guests={{ total: totals.guestTotal, count: filteredGuests.length }}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-1 bg-on-surface h-5" />
-          <h4 className="font-headline-sm text-headline-sm uppercase tracking-wide">
-            {tab === 'income' ? t('finance.monthlyRentCount', { count: filteredStudents.length }) : t('dashboard.expenses')}
-          </h4>
-        </div>
-        <div className="bg-surface-container rounded-full p-1 flex items-center gap-1">
+      {/* List title and All / Paid / Unpaid chips with counts */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="font-headline-sm text-headline-sm">
+          {tab === 'income' ? t('finance.monthlyRentCount', { count: filteredStudents.length }) : t('dashboard.expenses')}
+        </h4>
+        <div className="flex gap-1.5">
           {(['all', 'paid', 'unpaid'] as StatusFilter[]).map((s) => (
             <button
               key={s}
               onClick={() => setStatusFilter(s)}
-              className={`px-4 py-1.5 rounded-full text-body-sm font-semibold ${statusFilter === s ? 'bg-on-surface text-surface' : 'text-on-surface-variant'}`}
+              className={`h-8 ps-3 pe-1 rounded-full text-xs font-semibold flex items-center gap-1.5 border ${statusFilter === s ? 'bg-on-surface text-surface border-on-surface' : 'border-border-subtle text-on-surface-variant'}`}
             >
               {t(`common.${s}`)}
+              <span className={`min-w-[22px] h-[22px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${statusFilter === s ? 'bg-surface/20' : 'bg-surface-container'}`}>{statusCount(s)}</span>
             </button>
           ))}
         </div>
@@ -186,6 +198,15 @@ export default function FinancePage() {
       ) : (
         <ExpenseList expenses={filteredExpenses} periodText={periodText} onDelete={handleDeleteExpense} />
       )}
+
+      <button
+        onClick={() => { setTab('expense'); setModalOpen(true); }}
+        aria-label={t('dashboard.addExpense')}
+        className="md:hidden fixed end-5 z-40 w-14 h-14 rounded-2xl bg-primary text-on-primary shadow-[0_10px_24px_-6px_rgb(0_0_0/0.45)] flex items-center justify-center active:scale-95 transition-transform"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom) + 92px)' }}
+      >
+        <span className="material-symbols-outlined" style={{ fontSize: 28 }}>add</span>
+      </button>
 
       <ExpenseFormModal open={modalOpen} onClose={() => setModalOpen(false)} submitting={createExpenseMut.isPending} onSubmit={(e) => createExpenseMut.mutate(e)} />
 

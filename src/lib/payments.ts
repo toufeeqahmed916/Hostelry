@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { isMissingInDatabase, throwIfError, todayISO } from './errors';
+import { isMissingInDatabase, throwIfError, todayISO, UserError } from './errors';
 import { getAllStudents } from './tenants';
 import { applyCollection, newMonthAmount } from '../domain/payments';
 import { dueMonthsSinceJoining } from '../domain/rentCycle';
@@ -135,7 +135,7 @@ const savePaymentDetails = async (paymentId: string, d: PaymentDetails) => {
     const ext = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : 'jpg';
     const path = `${d.organizationId}/payments/${paymentId}-${Date.now()}.${ext}`;
     const { error: upErr } = await supabase.storage.from('payment-proofs').upload(path, file, { contentType: file.type, upsert: false });
-    if (upErr) throw new Error(i18n.t('payment.proofFailed'));
+    if (upErr) throw new UserError(i18n.t('payment.proofFailed'));
     extra.proof_path = path;
   }
   if (Object.keys(extra).length === 0) return;

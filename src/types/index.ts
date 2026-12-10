@@ -13,6 +13,9 @@ export interface Hostel {
   status: 'pending' | 'active' | 'suspended'; // one-time purchase activation gate
   createdAt: string;
   organizationId?: string | null; // set once migration 0001 has run
+  city?: string | null;
+  address?: string | null;
+  isPrimary?: boolean; // the owner's own account hostel (id = login id)
 }
 
 // Per-hostel key/value profile settings (owner name, hostel name,

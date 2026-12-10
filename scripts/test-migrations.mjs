@@ -38,7 +38,7 @@ const asAdmin = () => db.exec(`reset role; select set_config('request.jwt.claim.
 
 console.log('▶ Supabase stand-ins');
 await db.exec(`
-  create role anon nologin; create role authenticated nologin;
+  create role anon nologin; create role authenticated nologin; create role service_role nologin;
   create schema auth; create schema storage; create schema cron;
   create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
   create function auth.uid() returns uuid language sql stable as
@@ -284,6 +284,180 @@ ok((await q(`select get_public_receipt('${r1.token}') r`))[0].r?.number === r1.n
 ok((await q(`select get_public_receipt('nope') r`))[0].r === null, 'a wrong link shows nothing');
 await expectError(async () => { await as('anon'); await db.query(`select * from receipts`); }, 'a logged-out visitor cannot list receipts', /permission/);
 await db.exec('reset role');
+
+console.log('▶ 0011/0012 — branding, app link, more hostels');
+await as(A);
+ok((await q(`select claim_app_link('Al-Hamd') s`))[0].s === 'al-hamd', 'owner picks their app link (lower case)');
+await expectError(async () => { await as(A); await db.query(`select claim_app_link('other')`); }, 'the link can only be picked once', /already set/);
+await expectError(async () => { await as(B); await db.query(`select claim_app_link('al-hamd')`); }, 'a link already used by someone else is refused', /taken/);
+await expectError(async () => { await as(B); await db.query(`select claim_app_link('admin')`); }, 'reserved words are refused', /bad link/);
+await expectError(async () => { await as(B); await db.query(`select claim_app_link('a b!')`); }, 'spaces and symbols are refused', /bad link/);
+await expectError(async () => { await as('anon'); await db.query(`select claim_app_link('free')`); }, 'logged-out visitors cannot pick a link', /permission/);
+await as('anon');
+const brand = (await q(`select get_public_branding('AL-HAMD') b`))[0].b;
+ok(brand?.name === 'Al-Hamd' && brand.color === '#0F766E' && brand.showPoweredBy === true, 'login page can read name and branding before login');
+ok(!('iban' in brand) && !('contact_phone' in brand) && Object.keys(brand).length === 5, 'public branding shows only name, logo, colour, link, powered-by');
+ok((await q(`select get_public_branding('nobody') b`))[0].b === null, 'unknown link shows nothing');
+await as(A);
+const extra = (await q(`select add_hostel('Al-Hamd Girls', 'Lahore', 'Model Town') id`))[0].id;
+ok(!!extra, 'owner adds a second hostel (after 0012)');
+const mineH = await q(`select id, name, is_primary from my_hostels()`);
+ok(mineH.length === 2 && mineH[0].is_primary && mineH[1].name === 'Al-Hamd Girls', 'switcher lists own hostel first, then the new one');
+await db.query(`insert into rooms (hostel_id, name, beds) values ('${extra}', 'G-1', 2)`);
+ok((await q(`select count(*)::int c from rooms where hostel_id = '${extra}'`))[0].c === 1, 'owner can add rooms in the second hostel');
+await as(B);
+ok((await q(`select * from my_hostels()`)).length === 1, "B does not see A's hostels");
+ok((await q(`select * from rooms where hostel_id = '${extra}'`)).length === 0, "B cannot read A's second hostel");
+await expectError(async () => { await as(B); await db.query(`insert into rooms (hostel_id, name, beds) values ('${extra}', 'X', 1)`); }, "B cannot write into A's second hostel", /row-level security/);
+await db.exec('reset role');
+ok((await q(`select status, organization_id from hostels where id = '${extra}'`))[0].status === 'active', 'second hostel is active because the owner account is active');
+
+await as('anon');
+const man = (await q(`select get_app_manifest('al-hamd', 'https://hostelry.vercel.app') m`))[0].m;
+ok(man?.name === 'Al-Hamd' && man.start_url === 'https://hostelry.vercel.app/h/al-hamd' && man.icons[1].src.endsWith('/icon-512.png'), 'install details (manifest) per hostel, readable before login');
+ok((await q(`select get_app_manifest('al-hamd', 'javascript:alert(1)') m`))[0].m === null, 'manifest refuses a strange web address');
+await db.exec('reset role');
+console.log('▶ 0013 — selling, onboarding, plans, read-only');
+const N = '00000000-0000-4000-8000-0000000000ee';
+await as('anon');
+ok((await q(`select id from plans where active order by sort`)).map((r) => r.id).join() === 'lifetime', 'Get access form offers only the lifetime plan (0014)');
+ok((await q(`select sales_whatsapp from platform_settings`))[0]?.sales_whatsapp === '923243633449', 'Get access form can read where to pay');
+await db.query(`update platform_settings set iban = 'HACK'`);
+await db.exec('reset role');
+ok((await q(`select iban from platform_settings`))[0].iban === null, 'a visitor cannot change the payment details');
+await as('anon');
+await db.query(`insert into access_requests (owner_name, hostel_names, city, whatsapp, email, plan, months, payment_method, wanted_slug, brand_color, tenant_contact, transaction_id, amount)
+  values ('Naveed Akhtar', array['Madina Boys Hostel', 'Madina Girls Hostel'], 'Lahore', '923331112222', 'naveed@test.pk', 'standard', 1, 'jazzcash', 'madina', '#1D4ED8', '0333-1112223', '012345678901', 3000)`);
+ok(true, 'visitor submits a Get access request with plan, months and app link');
+await expectError(async () => { await as('anon'); await db.query(`insert into access_requests (owner_name, hostel_names, city, whatsapp, email, kind, organization_id) values ('X Y', array['X'], 'Lahore', '923009998877', 'x@test.pk', 'renewal', '${A}')`); }, 'a visitor cannot send a renewal for someone else', /row-level security/);
+await as('anon');
+for (let i = 0; i < 3; i++) await db.query(`insert into access_requests (owner_name, hostel_names, city, whatsapp, email) values ('Spam', array['S'], 'Lahore', '923009990000', 's${i}@test.pk')`);
+await db.exec('reset role');
+await expectError(async () => { await as('anon'); await db.query(`insert into access_requests (owner_name, hostel_names, city, whatsapp, email) values ('Spam', array['S'], 'Lahore', '923009990000', 's9@test.pk')`); }, 'more than 3 requests a day from one number are refused', /TOO_MANY/);
+
+// The approve-access server function: create the login, then provision (as service role).
+const req = (await q(`select id from access_requests where email = 'naveed@test.pk'`))[0].id;
+await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${N}', 'naveed@test.pk', '{"hostel_name":"Madina Boys Hostel","owner_name":"Naveed Akhtar","phone":"923331112222"}')`);
+await expectError(async () => { await as(ADMIN); await db.query(`select provision_access_request('${req}', '${N}', '${ADMIN}')`); }, 'even a platform admin cannot call provision directly from the app', /permission/);
+await db.exec(`set role service_role`);
+const org = (await q(`select provision_access_request('${req}', '${N}', '${ADMIN}', 'https://x.supabase.co/storage/v1/object/public/logos/access-requests/1/logo.png') o`))[0].o;
+await db.exec('reset role');
+const o13 = (await q(`select * from organizations where id = '${org}'`))[0];
+ok(org === N && o13.status === 'active' && o13.plan === 'standard' && o13.slug === 'madina' && o13.primary_color === '#1D4ED8', 'approve makes an active organization with plan, app link and colour');
+ok(o13.contact_whatsapp === '923331112223' && o13.logo_url.endsWith('logo.png') && o13.plan_expires_at > new Date(), 'tenant contact, logo and expiry set');
+const hs = await q(`select id, name, status from hostels where organization_id = '${org}' order by (id = '${N}') desc`);
+ok(hs.length === 2 && hs.every((h) => h.status === 'active') && hs[1].name === 'Madina Girls Hostel', 'both hostels from the form created and active');
+ok((await q(`select value from app_settings where hostel_id = '${N}' and key = 'onboardingDone'`))[0]?.value === 'true', 'welcome screen already done for the new owner');
+ok((await q(`select status from access_requests where id = '${req}'`))[0].status === 'approved', 'request marked approved');
+await expectError(async () => { await db.exec(`set role service_role`); await db.query(`select provision_access_request('${req}', '${N}', '${ADMIN}')`); }, 'the same request cannot be approved twice', /already done/);
+
+await as(N);
+let plan = (await q(`select my_plan() p`))[0].p;
+ok(plan.state === 'active' && plan.planName === 'Standard' && plan.maxBeds === 100 && plan.daysLeft >= 27, 'owner sees their plan (Standard, about a month left)');
+await db.query(`insert into rooms (hostel_id, name, beds) values ('${N}', '1', 60)`);
+await expectError(async () => { await as(N); await db.query(`insert into rooms (hostel_id, name, beds) values ('${N}', '2', 41)`); }, 'plan bed limit (100) enforced', /PLAN_BEDS/);
+await as(N);
+await db.query(`update rooms set beds = 50 where hostel_id = '${N}'`);
+ok(true, 'making a room smaller is always allowed');
+await db.query(`select add_hostel('Madina Executive', 'Lahore', '')`);
+await expectError(async () => { await as(N); await db.query(`select add_hostel('Fourth', 'Lahore', '')`); }, 'plan hostel limit (3) enforced', /PLAN_HOSTELS/);
+await as(N);
+const room13 = (await q(`select id from rooms where hostel_id = '${N}'`))[0].id;
+await db.query(`insert into students (hostel_id, name, room_id, bed, rent, join_date) values ('${N}', 'Kashif', '${room13}', 'Bed A', 10000, current_date - 70)`);
+
+await db.exec(`reset role; update organizations set plan_expires_at = now() - interval '2 days' where id = '${N}'`);
+await as(N);
+plan = (await q(`select my_plan() p`))[0].p;
+ok(plan.state === 'grace' && plan.daysLeft === 5, 'plan ended 2 days ago: grace, 5 days left to renew');
+await db.query(`insert into expenses (hostel_id, category, amount, date) values ('${N}', 'Gas', 100, current_date)`);
+ok(true, 'changes still allowed during the 7-day grace');
+
+await db.exec(`reset role; update organizations set plan_expires_at = now() - interval '10 days' where id = '${N}'`);
+await as(N);
+plan = (await q(`select my_plan() p`))[0].p;
+ok(plan.state === 'read_only', 'after grace the plan is read-only');
+ok((await q(`select * from students where hostel_id = '${N}'`)).length === 1, 'read-only owner can still see their data');
+await expectError(async () => { await as(N); await db.query(`insert into expenses (hostel_id, category, amount, date) values ('${N}', 'Gas', 100, current_date)`); }, 'read-only: adding is blocked with a clear message', /READ_ONLY/);
+await expectError(async () => { await as(N); await db.query(`update students set rent = 1 where hostel_id = '${N}'`); }, 'read-only: editing is blocked', /READ_ONLY/);
+await expectError(async () => { await as(N); await db.query(`delete from expenses where hostel_id = '${N}'`); }, 'read-only: deleting is blocked', /READ_ONLY/);
+await as(N);
+await db.query(`select generate_my_rent_rows('${N}')`);
+await db.exec('reset role');
+ok((await q(`select count(*)::int c from payments where hostel_id = '${N}'`))[0].c >= 2, 'rent dues still build up while read-only');
+await as(A);
+await db.query(`insert into expenses (hostel_id, category, amount, date) values ('${A}', 'Gas', 100, current_date)`);
+await db.exec('reset role');
+ok(true, 'existing hostels (no plan) are never read-only');
+
+await as(N);
+await db.query(`insert into access_requests (owner_name, hostel_names, city, whatsapp, email, kind, organization_id, plan, months, amount)
+  values ('Naveed Akhtar', array['Madina Boys Hostel'], 'Lahore', '923331112222', 'naveed2@test.pk', 'renewal', '${N}', 'standard', 6, 18000)`);
+ok((await q(`select my_plan() p`))[0].p.renewalPending === true, 'owner sends a renewal; banner shows it is waiting');
+await expectError(async () => { await as(B); await db.query(`insert into access_requests (owner_name, hostel_names, city, whatsapp, email, kind, organization_id) values ('B B', array['X'], 'Lahore', '923111234567', 'b@test.pk', 'renewal', '${N}')`); }, "B cannot send a renewal for someone else's account", /row-level security/);
+
+await expectError(async () => { await as(A); await db.query(`select admin_organizations()`); }, 'a normal owner cannot open the admin list', /not allowed/);
+await as(ADMIN);
+const list = (await q(`select admin_organizations() l`))[0].l;
+const row = list.find((x) => x.id === N);
+ok(list.length >= 4 && row?.owner_email === 'naveed@test.pk' && Number(row.hostels) === 3 && Number(row.tenants) === 1, 'admin sees every client with owner email, hostels and tenants');
+const renewal = (await q(`select id from access_requests where kind = 'renewal' and organization_id = '${N}'`))[0].id;
+await db.query(`select admin_approve_renewal('${renewal}')`);
+await as(N);
+plan = (await q(`select my_plan() p`))[0].p;
+ok(plan.state === 'active' && plan.daysLeft >= 175 && plan.renewalPending === false, 'renewal approved: 6 months from today, writable again');
+await db.query(`insert into expenses (hostel_id, category, amount, date) values ('${N}', 'Gas', 100, current_date)`);
+await as(ADMIN);
+await db.query(`select admin_set_status('${N}', 'suspended')`);
+await db.exec('reset role');
+ok((await q(`select count(*)::int c from hostels where organization_id = '${N}' and status = 'suspended'`))[0].c === 3, 'suspend closes every hostel of that client');
+await as(ADMIN);
+await db.query(`select admin_set_status('${N}', 'active')`);
+await db.query(`select admin_set_slug('${N}', 'madina-hostels')`);
+await db.exec('reset role');
+const o13b = (await q(`select status, slug from organizations where id = '${N}'`))[0];
+ok(o13b.status === 'active' && o13b.slug === 'madina-hostels', 'admin re-opens the client and changes the app link');
+await expectError(async () => { await as(ADMIN); await db.query(`select admin_set_slug('${N}', 'al-hamd')`); }, 'admin cannot give a link that is taken', /taken/);
+
+await as(ADMIN);
+await db.query(`select admin_update_branding('${N}', 'Madina Hostels', '#0F766E', '923331112229', 'Johar Town', false)`);
+await db.exec('reset role');
+const o13c = (await q(`select display_name, show_powered_by, contact_whatsapp from organizations where id = '${N}'`))[0];
+ok(o13c.display_name === 'Madina Hostels' && o13c.show_powered_by === false && o13c.contact_whatsapp === '923331112229', 'admin edits branding and turns off Powered by Hostelry');
+await expectError(async () => { await as(N); await db.query(`select admin_update_branding('${N}', 'X', null, null, null, false)`); }, 'an owner cannot turn off Powered by Hostelry themselves', /not allowed/);
+await expectError(async () => { await as(N); await db.query(`update organizations set show_powered_by = true, plan_expires_at = now() + interval '9 years' where id = '${N}'`); }, 'an owner cannot change their own plan end date', /permission/);
+
+await as(ADMIN);
+ok((await q(`select seed_demo_data('${C}') n`))[0].n === 12, 'demo data: 12 sample tenants added to an empty hostel');
+await db.exec('reset role');
+const demo = (await q(`select (select count(*)::int from rooms where hostel_id = '${C}') r, (select count(*)::int from payments where hostel_id = '${C}' and paid) p, (select count(*)::int from staff where hostel_id = '${C}') s`))[0];
+ok(demo.r === 5 && demo.p > 0 && demo.s === 3, 'demo has rooms, paid rent and staff');
+await expectError(async () => { await as(ADMIN); await db.query(`select seed_demo_data('${A}')`); }, 'demo data never goes into a hostel that has data', /not empty/);
+await expectError(async () => { await as(A); await db.query(`select seed_demo_data('${C}')`); }, 'only platform admins can add demo data', /not allowed/);
+
+console.log('▶ 0014 — lifetime plan');
+const L = '00000000-0000-4000-8000-0000000000ff';
+await as('anon');
+await db.query(`insert into access_requests (owner_name, hostel_names, city, whatsapp, email, plan, months, payment_method, amount)
+  values ('Kamran Ali', array['Madina Boys Hostel'], 'Multan', '923451112222', 'kamran@test.pk', 'lifetime', 1, 'easypaisa', 25000)`);
+await db.exec('reset role');
+const reqL = (await q(`select id from access_requests where email = 'kamran@test.pk'`))[0].id;
+await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${L}', 'kamran@test.pk', '{}')`);
+await db.exec(`set role service_role`);
+await db.query(`select provision_access_request('${reqL}', '${L}', '${ADMIN}')`);
+await db.exec('reset role');
+const oL = (await q(`select plan, plan_expires_at, slug, status from organizations where id = '${L}'`))[0];
+ok(oL.plan === 'lifetime' && oL.plan_expires_at === null && oL.status === 'active', 'lifetime approval: active with no end date');
+ok(oL.slug === 'madina', 'app link made from the hostel name automatically');
+await as(L);
+ok((await q(`select my_plan() p`))[0].p.state === 'none', 'lifetime owner never sees a renewal banner');
+await db.exec('reset role');
+ok((await q(`select slug_from_name('Al-Noor Girls Hostel, Lahore') s`))[0].s === 'al-noor-lahore', 'link from name drops boys/girls/hostel');
+await as(ADMIN);
+await db.query(`select admin_make_lifetime('${N}')`);
+await db.exec('reset role');
+const oN = (await q(`select plan, plan_expires_at from organizations where id = '${N}'`))[0];
+ok(oN.plan === 'lifetime' && oN.plan_expires_at === null, 'admin can move a client to lifetime');
+await expectError(async () => { await as(A); await db.query(`select admin_make_lifetime('${A}')`); }, 'an owner cannot make themselves lifetime', /not allowed/);
 
 console.log(`\n${fail === 0 ? 'ALL PASSED' : 'FAILURES'}: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

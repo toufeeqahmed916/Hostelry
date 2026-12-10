@@ -1,218 +1,154 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ReactNode, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import AppLayout from '../components/layout/AppLayout';
-import { Field, inputCls } from '../components/ui/Field';
-import { PhoneInput } from '../components/ui/inputs';
-import { collectErrors, formatPhone, normalizePhone, validatePhone, validateRequired } from '../domain/validation';
+import { useConfirm } from '../components/ui/ConfirmDialog';
+import { toast } from '../components/ui/toast';
+import { formatPhone } from '../domain/validation';
 import { useAuth } from '../contexts/AuthContext';
 import { useOwnerProfile } from '../hooks/useOwnerProfile';
-import { saveOwner } from '../lib/settings';
+import { getMyPlan } from '../lib/access';
 import AppearanceSettings from './settings/AppearanceSettings';
 import PaymentAccountsSettings from './settings/PaymentAccountsSettings';
 import ReminderTemplatesSettings from './settings/ReminderTemplatesSettings';
 import DataSettings from './settings/DataSettings';
+import BrandingSettings from './settings/BrandingSettings';
+import HostelsSettings from './settings/HostelsSettings';
+import EditProfileModal from './settings/EditProfileModal';
+
+// Settings as a menu, not one long page. Each item opens its own screen
+// (/profile/brand ...). On a computer the screen opens next to the menu.
+const SECTIONS = {
+  brand: { icon: 'palette', tone: 'bg-violet-500', title: 'brand.title', desc: 'settingsHub.brandDesc', el: <BrandingSettings /> },
+  hostels: { icon: 'apartment', tone: 'bg-sky-500', title: 'hostels.title', desc: 'settingsHub.hostelsDesc', el: <HostelsSettings /> },
+  payments: { icon: 'account_balance_wallet', tone: 'bg-emerald-500', title: 'accounts.title', desc: 'settingsHub.paymentsDesc', el: <PaymentAccountsSettings /> },
+  reminders: { icon: 'chat', tone: 'bg-green-600', title: 'templates.title', desc: 'settingsHub.remindersDesc', el: <ReminderTemplatesSettings /> },
+  appearance: { icon: 'contrast', tone: 'bg-slate-700', title: 'settingsHub.appearance', desc: 'settingsHub.appearanceDesc', el: <AppearanceSettings /> },
+  data: { icon: 'upload_file', tone: 'bg-amber-500', title: 'dataTools.title', desc: 'settingsHub.dataDesc', el: <DataSettings /> },
+} as const;
+type Key = keyof typeof SECTIONS;
+const GROUPS: { title: string; keys: Key[] }[] = [
+  { title: 'settingsHub.yourHostel', keys: ['brand', 'hostels', 'payments', 'reminders'] },
+  { title: 'settingsHub.app', keys: ['appearance', 'data'] },
+];
+
+function Row({ icon, tone, title, desc, to, onClick, active, danger, trailing }: {
+  icon: string; tone: string; title: string; desc?: string; to?: string; onClick?: () => void; active?: boolean; danger?: boolean; trailing?: ReactNode;
+}) {
+  const inner = (
+    <>
+      <span className={`w-10 h-10 rounded-xl ${tone} text-white flex items-center justify-center shrink-0`}>
+        <span className="material-symbols-outlined" style={{ fontSize: 20 }}>{icon}</span>
+      </span>
+      <span className="flex-1 min-w-0">
+        <span className={`block text-body-sm font-semibold ${danger ? 'text-error' : ''}`}>{title}</span>
+        {desc && <span className="block text-xs text-on-surface-variant truncate">{desc}</span>}
+      </span>
+      {trailing ?? <span className="material-symbols-outlined text-outline-variant rtl-flip" style={{ fontSize: 20 }}>chevron_right</span>}
+    </>
+  );
+  const cls = `w-full flex items-center gap-3 px-3.5 py-3 text-start transition-colors ${active ? 'bg-surface-container' : 'hover:bg-surface-container-low'}`;
+  return to ? <Link to={to} className={cls}>{inner}</Link> : <button onClick={onClick} className={cls}>{inner}</button>;
+}
 
 export default function ProfilePage() {
-  const { hostel, session, signOut, resetPassword } = useAuth();
-  const { ownerName, hostelName, phone, isLoading } = useOwnerProfile();
-  const email = session?.user?.email ?? '';
-  const qc = useQueryClient();
-  const navigate = useNavigate();
   const { t } = useTranslation();
-
+  const navigate = useNavigate();
+  const confirm = useConfirm();
+  const { section } = useParams();
+  const { session, signOut, resetPassword, isAdmin } = useAuth();
+  const { ownerName, hostelName, phone } = useOwnerProfile();
+  const plan = useQuery({ queryKey: ['my-plan'], queryFn: getMyPlan, staleTime: 30 * 60_000 });
   const [editing, setEditing] = useState(false);
-  const [errors, setErrors] = useState<Partial<Record<'name' | 'hostelName' | 'phone', string>>>({});
-  const [form, setForm] = useState({ name: '', hostelName: '', phone: '' });
+  const email = session?.user?.email ?? '';
+  const current = section && section in SECTIONS ? (section as Key) : null;
 
-  const [confirmingReset, setConfirmingReset] = useState(false);
-  const [resetting, setResetting] = useState(false);
-  const [resetStatus, setResetStatus] = useState<'idle' | 'sent' | 'error'>('idle');
-  const [resetError, setResetError] = useState<string | null>(null);
-
-  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
-
-  useEffect(() => {
-    if (!isLoading) setForm({ name: ownerName, hostelName, phone: formatPhone(phone) });
-  }, [isLoading, ownerName, hostelName, phone]);
-
-  const startEdit = () => {
-    setForm({ name: ownerName, hostelName, phone: formatPhone(phone) });
-    setErrors({});
-    setEditing(true);
-  };
-
-  const saveMut = useMutation({
-    mutationFn: () =>
-      saveOwner(hostel!.id, { name: form.name.trim(), hostelName: form.hostelName.trim(), phone: normalizePhone(form.phone) }),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ['owner-profile', hostel!.id] });
-      setEditing(false);
-    },
-    meta: { successMessage: t('profile.saved') },
-  });
-  const saving = saveMut.isPending;
-
-  const handleSave = () => {
-    if (!hostel) return;
-    const errs = collectErrors({
-      name: validateRequired(form.name, t('profile.ownerName')),
-      hostelName: validateRequired(form.hostelName, t('profile.hostelName')),
-      phone: validatePhone(form.phone, { required: true }),
-    });
-    setErrors(errs);
-    if (Object.keys(errs).length === 0) saveMut.mutate();
-  };
-
-  const handleChangePassword = async () => {
-    if (!email) return;
-    setResetting(true);
-    setResetStatus('idle');
+  const changePassword = async () => {
+    if (!email || !(await confirm({ title: t('profile.changePassword'), message: t('profile.resetConfirm', { email }), confirmLabel: t('common.send') }))) return;
     const { error } = await resetPassword(email);
-    setResetting(false);
-    setConfirmingReset(false);
-    if (error) { setResetStatus('error'); setResetError(error); } else { setResetStatus('sent'); }
+    if (error) toast.error(error);
+    else toast.success(t('profile.resetSent'));
   };
+  const logOut = async () => {
+    if (await confirm({ title: t('profile.logOut'), message: t('profile.logOutConfirm'), confirmLabel: t('profile.yesLogOut'), danger: true })) signOut();
+  };
+
+  const p = plan.data;
+  const planLabel = !p ? null : p.state === 'none' ? (p.planName ?? t('settingsHub.lifetime')) : p.planName;
+
+  const menu = (
+    <div className="space-y-lg">
+      {/* Who you are */}
+      <div className="rounded-3xl bg-inverse-surface text-inverse-on-surface p-md flex items-center gap-3.5">
+        <span className="w-14 h-14 rounded-2xl bg-inverse-on-surface text-inverse-surface flex items-center justify-center font-bold text-xl shrink-0">
+          {ownerName?.[0]?.toUpperCase() ?? 'H'}
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-bold text-body-lg truncate">{ownerName || t('common.notSet')}</span>
+          <span className="block text-xs opacity-75 truncate">{hostelName || t('common.notSet')}</span>
+          <span className="block text-xs opacity-75 truncate" dir="ltr">{[formatPhone(phone), email].filter(Boolean).join(' · ')}</span>
+        </span>
+        <button onClick={() => setEditing(true)} aria-label={t('profile.edit')} className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+          <span className="material-symbols-outlined" style={{ fontSize: 20 }}>edit</span>
+        </button>
+      </div>
+
+      {planLabel && (
+        <Link to="/renew" className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-amber-400/15 to-orange-500/15 px-4 py-3">
+          <span className="material-symbols-outlined text-orange-500" style={{ fontVariationSettings: "'FILL' 1" }}>workspace_premium</span>
+          <span className="flex-1 text-body-sm">
+            <span className="font-bold">{planLabel}</span>
+            <span className="text-on-surface-variant"> · {p!.state === 'none' ? t('settingsHub.forever') : t(`admin.orgStatus.${p!.state}`)}</span>
+          </span>
+        </Link>
+      )}
+
+      {GROUPS.map((g) => (
+        <section key={g.title}>
+          <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-2 ms-1">{t(g.title)}</p>
+          <div className="bg-surface-card rounded-2xl custom-shadow overflow-hidden divide-y divide-border-subtle">
+            {g.keys.map((k) => (
+              <Row key={k} icon={SECTIONS[k].icon} tone={SECTIONS[k].tone} title={t(SECTIONS[k].title)} desc={t(SECTIONS[k].desc)} to={`/profile/${k}`} active={current === k} />
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <section>
+        <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-2 ms-1">{t('profile.account')}</p>
+        <div className="bg-surface-card rounded-2xl custom-shadow overflow-hidden divide-y divide-border-subtle">
+          {isAdmin && <Row icon="admin_panel_settings" tone="bg-orange-500" title={t('nav.admin')} to="/admin" />}
+          <Row icon="help" tone="bg-teal-500" title={t('profile.getHelp')} onClick={() => navigate('/faqs')} />
+          <Row icon="key" tone="bg-zinc-500" title={t('profile.changePassword')} onClick={changePassword} />
+          <Row icon="logout" tone="bg-red-500" title={t('profile.logOut')} onClick={logOut} danger trailing={<span />} />
+        </div>
+      </section>
+    </div>
+  );
 
   return (
-    <AppLayout title={t('profile.title')}>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg items-start max-w-5xl">
-        {/* Left column — identity */}
-        <div className="space-y-lg">
-          <div className="bg-surface-card rounded-2xl p-lg custom-shadow flex flex-col items-center text-center">
-            <div className="w-20 h-20 rounded-full bg-on-surface text-surface flex items-center justify-center font-bold text-2xl">
-              {ownerName?.[0]?.toUpperCase() ?? 'H'}
-            </div>
-            <p className="font-headline-sm text-headline-sm mt-3">{ownerName || t('common.notSet')}</p>
-            <p className="text-body-sm text-on-surface-variant">{hostelName || t('common.notSet')}</p>
-            {!editing && (
-              <button onClick={startEdit} className="text-xs font-semibold text-primary flex items-center gap-1 mt-3">
-                <span className="material-symbols-outlined" style={{ fontSize: 14 }}>edit</span>
-                {t('profile.edit')}
-              </button>
-            )}
-          </div>
-
-          {editing ? (
-            <div className="bg-surface-card rounded-xl p-md custom-shadow space-y-3">
-              <Field label={t('profile.ownerName')} error={errors.name}>
-                <input className={inputCls(errors.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-              </Field>
-              <Field label={t('profile.hostelName')} error={errors.hostelName}>
-                <input className={inputCls(errors.hostelName)} value={form.hostelName} onChange={(e) => setForm({ ...form, hostelName: e.target.value })} />
-              </Field>
-              <Field label={t('profile.contactNumber')} error={errors.phone}>
-                <PhoneInput value={form.phone} error={errors.phone} onChange={(p) => setForm({ ...form, phone: p })} />
-              </Field>
-              <div className="flex gap-2 pt-1">
-                <button onClick={handleSave} disabled={saving} className="flex-1 py-2.5 bg-primary text-on-primary rounded-full font-label-md text-label-md disabled:opacity-60">
-                  {saving ? t('common.saving') : t('common.save')}
-                </button>
-                <button onClick={() => setEditing(false)} className="flex-1 py-2.5 bg-surface-container rounded-full font-label-md text-label-md">{t('common.cancel')}</button>
-              </div>
-            </div>
+    <AppLayout title={current ? t(SECTIONS[current].title) : t('profile.title')}>
+      <div className="grid lg:grid-cols-[360px_1fr] gap-lg items-start max-w-5xl">
+        <div className={current ? 'hidden lg:block' : ''}>{menu}</div>
+        <div className={current ? 'animate-[fadeUp_.25s_ease-out]' : 'hidden lg:block'}>
+          {current ? (
+            <>
+              <Link to="/profile" className="lg:hidden inline-flex items-center gap-1 text-body-sm font-semibold text-on-surface-variant mb-3">
+                <span className="material-symbols-outlined rtl:rotate-180" style={{ fontSize: 18 }}>arrow_back</span>
+                {t('profile.title')}
+              </Link>
+              {SECTIONS[current].el}
+            </>
           ) : (
-            <div className="bg-surface-card rounded-xl custom-shadow overflow-hidden divide-y divide-border-subtle">
-              <InfoRow icon="person" label={t('profile.ownerName')} value={ownerName || t('common.notSet')} />
-              <InfoRow icon="apartment" label={t('profile.hostelName')} value={hostelName || t('common.notSet')} />
-              <InfoRow icon="call" label={t('profile.contactNumber')} value={formatPhone(phone) || t('common.notSet')} />
-              <InfoRow icon="mail" label={t('profile.email')} value={email || t('common.notSet')} />
+            <div className="rounded-2xl border-2 border-dashed border-outline-variant p-lg text-center text-body-sm text-on-surface-variant">
+              <span className="material-symbols-outlined block mx-auto mb-2" style={{ fontSize: 32 }}>tune</span>
+              {t('settingsHub.pick')}
             </div>
           )}
         </div>
-
-        {/* Right column — support + account */}
-        <div className="space-y-lg">
-          <AppearanceSettings />
-          <PaymentAccountsSettings />
-          <ReminderTemplatesSettings />
-          <DataSettings />
-
-          <div>
-            <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-2">{t('nav.support')}</p>
-            <div className="bg-surface-card rounded-xl custom-shadow overflow-hidden divide-y divide-border-subtle">
-              <LinkRow icon="help" label={t('profile.getHelp')} onClick={() => navigate('/faqs')} />
-              <LinkRow icon="description" label={t('profile.terms')} external />
-              <LinkRow icon="shield" label={t('profile.privacy')} external />
-            </div>
-          </div>
-
-          <div>
-            <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-2">{t('profile.account')}</p>
-
-            {resetStatus === 'sent' && <p className="text-body-sm text-success-green bg-success-green/10 px-3 py-2 rounded-lg mb-2">{t('profile.resetSent')}</p>}
-            {resetStatus === 'error' && resetError && <p className="text-body-sm text-error bg-error-container/40 px-3 py-2 rounded-lg mb-2">{resetError}</p>}
-
-            <div className="space-y-2">
-              {!confirmingReset ? (
-                <button onClick={() => setConfirmingReset(true)} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3.5 text-start">
-                  <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined" style={{ fontSize: 18 }}>key</span>
-                  </div>
-                  <span className="flex-1 text-body-sm font-semibold">{t('profile.changePassword')}</span>
-                  <span className="material-symbols-outlined text-outline-variant rtl-flip" style={{ fontSize: 18 }}>chevron_right</span>
-                </button>
-              ) : (
-                <div className="bg-surface-card rounded-xl p-md custom-shadow space-y-2.5">
-                  <p className="text-body-sm">{t('profile.resetConfirm', { email })}</p>
-                  <div className="flex gap-2">
-                    <button onClick={handleChangePassword} disabled={resetting} className="flex-1 py-2.5 bg-primary text-on-primary rounded-full font-label-md text-label-md disabled:opacity-60">
-                      {resetting ? t('common.sending') : t('common.send')}
-                    </button>
-                    <button onClick={() => setConfirmingReset(false)} className="flex-1 py-2.5 bg-surface-container rounded-full font-label-md text-label-md">{t('common.cancel')}</button>
-                  </div>
-                </div>
-              )}
-
-              {!confirmingSignOut ? (
-                <button onClick={() => setConfirmingSignOut(true)} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3.5 text-start">
-                  <div className="w-10 h-10 rounded-full bg-error-container flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-error rtl-flip" style={{ fontSize: 18 }}>logout</span>
-                  </div>
-                  <span className="flex-1 text-body-sm font-semibold text-error">{t('profile.logOut')}</span>
-                </button>
-              ) : (
-                <div className="bg-surface-card rounded-xl p-md custom-shadow space-y-2.5">
-                  <p className="text-body-sm">{t('profile.logOutConfirm')}</p>
-                  <div className="flex gap-2">
-                    <button onClick={signOut} className="flex-1 py-2.5 bg-error text-on-error rounded-full font-label-md text-label-md">{t('profile.yesLogOut')}</button>
-                    <button onClick={() => setConfirmingSignOut(false)} className="flex-1 py-2.5 bg-surface-container rounded-full font-label-md text-label-md">{t('common.cancel')}</button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
       </div>
+      <EditProfileModal open={editing} onClose={() => setEditing(false)} />
     </AppLayout>
-  );
-}
-
-function InfoRow({ icon, label, value }: { icon: string; label: string; value: string }) {
-  return (
-    <div className="flex items-center gap-3.5 p-md">
-      <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0">
-        <span className="material-symbols-outlined" style={{ fontSize: 18 }}>{icon}</span>
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs text-on-surface-variant">{label}</p>
-        <p className="text-body-sm font-semibold truncate">{value}</p>
-      </div>
-    </div>
-  );
-}
-
-function LinkRow({ icon, label, onClick, external }: { icon: string; label: string; onClick?: () => void; external?: boolean }) {
-  return (
-    <button onClick={onClick} className="w-full flex items-center gap-3.5 p-md text-start hover:bg-surface-container-low transition-colors">
-      <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0">
-        <span className="material-symbols-outlined" style={{ fontSize: 18 }}>{icon}</span>
-      </div>
-      <span className="flex-1 text-body-sm font-semibold">{label}</span>
-      <span className="material-symbols-outlined text-outline-variant shrink-0" style={{ fontSize: 18 }}>
-        {external ? 'open_in_new' : <span className="rtl-flip inline-block">chevron_right</span>}
-      </span>
-    </button>
   );
 }

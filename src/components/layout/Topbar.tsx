@@ -11,6 +11,7 @@ import { getDaysRemaining } from '../../utils/dates';
 import { getCurrentPeriod } from '../../domain/period';
 import { useTranslation } from 'react-i18next';
 import LanguageToggle from '../LanguageToggle';
+import { showSearch } from '../GlobalSearch';
 
 export default function Topbar({
   title,
@@ -57,6 +58,14 @@ export default function Topbar({
         </div>
       )}
       <div className="flex items-center gap-1 md:gap-sm ms-auto shrink-0">
+        <button
+          onClick={showSearch}
+          title={`${t('search.title')} (Ctrl+K)`}
+          aria-label={t('search.title')}
+          className="p-2 text-on-chrome/70 hover:bg-on-chrome/10 rounded-full transition-colors"
+        >
+          <span className="material-symbols-outlined">search</span>
+        </button>
         <LanguageToggle className="text-on-chrome/80 hover:bg-on-chrome/10" />
         <button
           onClick={() => navigate('/notifications')}
@@ -72,9 +81,14 @@ export default function Topbar({
           )}
         </button>
         <div className="hidden md:block w-px h-6 bg-on-chrome/10 mx-1" />
-        <div className="hidden md:flex w-8 h-8 rounded-full bg-on-chrome text-chrome items-center justify-center font-semibold text-body-sm">
+        <button
+          onClick={() => navigate('/profile')}
+          title={t('profile.title')}
+          aria-label={t('profile.title')}
+          className="w-9 h-9 ms-0.5 rounded-full bg-on-chrome text-chrome flex items-center justify-center font-bold text-body-sm ring-2 ring-on-chrome/20 hover:ring-on-chrome/50 active:scale-95 transition-all shrink-0"
+        >
           {ownerName?.[0]?.toUpperCase() ?? 'H'}
-        </div>
+        </button>
         {actions && <div className="flex items-center gap-2 ms-1">{actions}</div>}
       </div>
     </header>

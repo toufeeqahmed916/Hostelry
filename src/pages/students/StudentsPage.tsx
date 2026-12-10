@@ -16,7 +16,8 @@ import { toLocalPhone } from '../../domain/validation';
 import type { Student } from '../../types';
 import StudentCard from './StudentCard';
 import StudentFormModal from './StudentFormModal';
-import AddTenantWizard, { type NewTenant } from './AddTenantWizard';
+import AddTenantWizard, { TENANT_DRAFT, type NewTenant } from './AddTenantWizard';
+import { clearDraft } from '../../hooks/useDraft';
 import { addTenant } from '../../lib/newTenant';
 import { useReceipts } from '../../hooks/useReceipts';
 import StudentStats from './StudentStats';
@@ -64,14 +65,15 @@ export default function StudentsPage() {
 
   const q = search.trim().toLowerCase();
   const qDigits = q.replace(/\D/g, '') ? toLocalPhone(q) : '';
+  const inFilter = (s: Student, f: Filter) => {
+    if (f === 'active') return s.active;
+    if (f === 'inactive') return !s.active;
+    if (f === 'paid') return s.active && thisMonthPaid(s);
+    if (f === 'unpaid') return s.active && !thisMonthPaid(s) && isDueYet(s.joinDate, month, year);
+    return true;
+  };
   const students = allStudents
-    .filter((s) => {
-      if (filter === 'active') return s.active;
-      if (filter === 'inactive') return !s.active;
-      if (filter === 'paid') return s.active && thisMonthPaid(s);
-      if (filter === 'unpaid') return s.active && !thisMonthPaid(s) && isDueYet(s.joinDate, month, year);
-      return true;
-    })
+    .filter((s) => inFilter(s, filter))
     .filter(
       (s) =>
         !q ||
@@ -87,6 +89,7 @@ export default function StudentsPage() {
       qc.invalidateQueries({ queryKey: ['students', hostelId] });
       qc.invalidateQueries({ queryKey: ['payments-all', hostelId] });
       qc.invalidateQueries({ queryKey: ['deposits', hostelId] });
+      clearDraft(TENANT_DRAFT);
       setWizardOpen(false);
       if (res.total > 0) {
         const room = rooms.find((r) => r.id === v.student.roomId);
@@ -183,7 +186,7 @@ export default function StudentsPage() {
       onSearchChange={setSearch}
       searchPlaceholder={t('tenants.searchPlaceholder')}
       actions={
-        <button onClick={() => openForm(null)} className="px-4 py-2.5 bg-on-chrome text-chrome rounded-lg font-label-md text-label-md flex items-center gap-2 whitespace-nowrap">
+        <button onClick={() => openForm(null)} className="hidden md:flex px-4 py-2.5 bg-on-chrome text-chrome rounded-lg font-label-md text-label-md items-center gap-2 whitespace-nowrap">
           <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
           {t('common.add')}
         </button>
@@ -191,16 +194,22 @@ export default function StudentsPage() {
     >
       <StudentStats activeCount={activeStudents.length} occupancyPct={occupancyPct} pendingAmount={pendingAmount} />
 
-      <div className="bg-surface-container rounded-full p-1 flex items-center gap-1 w-fit overflow-x-auto no-scrollbar max-w-full">
-        {FILTERS.map((f) => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`px-5 py-2 rounded-full text-body-sm font-semibold shrink-0 transition-all ${filter === f ? 'bg-on-surface text-surface' : 'text-on-surface-variant hover:bg-surface-container-high'}`}
-          >
-            {t(`common.${f}`)}
-          </button>
-        ))}
+      {/* Filter chips with how many tenants are in each */}
+      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-md px-md md:mx-0 md:px-0">
+        {FILTERS.map((f) => {
+          const on = filter === f;
+          const n = allStudents.filter((s) => inFilter(s, f)).length;
+          return (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`h-9 ps-4 pe-1.5 rounded-full text-body-sm font-semibold shrink-0 flex items-center gap-2 border transition-colors ${on ? 'bg-on-surface text-surface border-on-surface' : 'bg-surface-card border-border-subtle text-on-surface-variant'}`}
+            >
+              {t(`common.${f}`)}
+              <span className={`min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center ${on ? 'bg-surface/20' : 'bg-surface-container'}`}>{n}</span>
+            </button>
+          );
+        })}
       </div>
 
       {studentsQ.isLoading && <SkeletonList rows={5} />}
@@ -238,9 +247,19 @@ export default function StudentsPage() {
         </div>
       )}
 
-      <div className="md:hidden space-y-3">
+      <div className="md:hidden space-y-2.5">
         {students.map((s) => <StudentCard key={s.id} {...rowProps(s)} />)}
       </div>
+
+      {/* Add button above the tab bar on phones */}
+      <button
+        onClick={() => openForm(null)}
+        aria-label={t('dashboard.addTenant')}
+        className="md:hidden fixed end-5 z-40 w-14 h-14 rounded-2xl bg-primary text-on-primary shadow-[0_10px_24px_-6px_rgb(0_0_0/0.45)] flex items-center justify-center active:scale-95 transition-transform"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom) + 92px)' }}
+      >
+        <span className="material-symbols-outlined" style={{ fontSize: 28 }}>person_add</span>
+      </button>
 
       <StudentFormModal
         open={modalOpen}

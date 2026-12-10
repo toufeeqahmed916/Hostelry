@@ -33,3 +33,15 @@ export const saveLanguagePreference = async (language: 'en' | 'ur') => {
   const { error } = await supabase.auth.updateUser({ data: { language } });
   if (error) throw new Error(error.message);
 };
+
+// First login after approval: the owner replaces the temporary password.
+export const changePassword = async (password: string) => {
+  const { error } = await supabase.auth.updateUser({ password, data: { must_change_password: false } });
+  if (error) throw new Error(error.message);
+};
+
+// Setup wizard finished (or skipped).
+export const finishSetup = async () => {
+  const { error } = await supabase.auth.updateUser({ data: { setup_pending: false } });
+  if (error) throw new Error(error.message);
+};
