@@ -3,7 +3,11 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 import AppLayout from '../../components/layout/AppLayout';
 import { StatCard } from '../../components/ui/Field';
 import { useAuth } from '../../contexts/AuthContext';
-import { getAllExpenses, getAllGuests, getAllPayments, getAllStudents, getExpenseBreakdown, getRevenueTrend } from '../../lib/db';
+import { getAllExpenses } from '../../lib/expenses';
+import { getAllGuests } from '../../lib/guests';
+import { getAllPayments } from '../../lib/payments';
+import { getAllStudents } from '../../lib/tenants';
+import { getExpenseBreakdown, getRevenueTrend } from '../../lib/reports';
 import { formatPKR } from '../../utils/format';
 
 export default function ReportsPage() {

@@ -3,17 +3,21 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import AppLayout from '../../components/layout/AppLayout';
 import Modal from '../../components/ui/Modal';
-import { Badge, Field, inputClass } from '../../components/ui/Field';
+import { Badge, Field, inputCls } from '../../components/ui/Field';
+import { CnicInput, MoneyInput, PhoneInput } from '../../components/ui/inputs';
+import { collectErrors, normalizeCnic, normalizePhone, todayISO, validateAmount, validateCnic, validatePastDate, validatePhone, validateRequired } from '../../domain/validation';
 import { useAuth } from '../../contexts/AuthContext';
-import { createGuest, getAllGuests, getAllRooms, getAllStudents } from '../../lib/db';
+import { createGuest, getAllGuests } from '../../lib/guests';
+import { getAllRooms } from '../../lib/rooms';
+import { getAllStudents } from '../../lib/tenants';
 import { formatPKR, getInitials } from '../../utils/format';
 import { getDaysRemaining } from '../../utils/dates';
 import { availableBedsForRoom, occupantsForRoom } from '../../utils/beds';
 
 type Filter = 'active' | 'past' | 'all';
 
-const today = new Date().toISOString().slice(0, 10);
-const emptyForm = { name: '', phone: '', cnic: '', roomId: '', bed: '', dailyRate: 0, days: 1, checkInDate: today, notes: '' };
+const emptyForm = () => ({ name: '', phone: '', cnic: '', roomId: '', bed: '', dailyRate: 0, days: 1, checkInDate: todayISO(), notes: '' });
+type FormErrors = Partial<Record<'name' | 'phone' | 'cnic' | 'dailyRate' | 'days' | 'checkInDate', string>>;
 
 export default function GuestsPage() {
   const { hostel } = useAuth();
@@ -24,12 +28,14 @@ export default function GuestsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [filter, setFilter] = useState<Filter>('active');
-const [search, setSearch] = useState('');
+  const [search, setSearch] = useState('');
+  const [errors, setErrors] = useState<FormErrors>({});
 
   useEffect(() => {
     const roomId = (location.state as any)?.openAddForRoom;
     if (roomId) {
-      setForm({ ...emptyForm, roomId });
+      setForm({ ...emptyForm(), roomId });
+      setErrors({});
       setModalOpen(true);
       window.history.replaceState({}, '');
     }
@@ -54,13 +60,30 @@ const [search, setSearch] = useState('');
       checkOut.setDate(checkOut.getDate() + Number(form.days));
       return createGuest(hostelId, {
         ...form,
+        name: form.name.trim(),
+        phone: normalizePhone(form.phone) || undefined,
+        cnic: form.cnic ? normalizeCnic(form.cnic) : undefined,
         totalAmount: Number(form.dailyRate) * Number(form.days),
         checkOutDate: checkOut.toISOString().slice(0, 10),
         active: true,
       });
     },
-    onSuccess: () => { invalidate(); setModalOpen(false); setForm(emptyForm); },
+    onSuccess: () => { invalidate(); setModalOpen(false); setForm(emptyForm()); },
+    meta: { successMessage: 'Guest checked in' },
   });
+
+  const submit = () => {
+    const errs: FormErrors = collectErrors({
+      name: validateRequired(form.name, 'Name'),
+      phone: validatePhone(form.phone),
+      cnic: validateCnic(form.cnic),
+      dailyRate: validateAmount(form.dailyRate, { label: 'Daily rate' }),
+      days: Number.isInteger(form.days) && form.days >= 1 ? null : 'Enter at least 1 day',
+      checkInDate: validatePastDate(form.checkInDate, { label: 'Check-in date' }),
+    });
+    setErrors(errs);
+    if (Object.keys(errs).length === 0) createMut.mutate();
+  };
 
   const selectedRoom = rooms.find((r) => r.id === form.roomId);
   const availableBeds = selectedRoom
@@ -90,7 +113,7 @@ const [search, setSearch] = useState('');
   onSearchChange={setSearch}
   searchPlaceholder="Search name, room, phone…"
       actions={
-        <button onClick={() => setModalOpen(true)} className="px-4 py-2.5 bg-white text-black rounded-lg font-label-md text-label-md flex items-center gap-2 whitespace-nowrap">
+        <button onClick={() => { setForm(emptyForm()); setErrors({}); setModalOpen(true); }} className="px-4 py-2.5 bg-white text-black rounded-lg font-label-md text-label-md flex items-center gap-2 whitespace-nowrap">
           <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
           Add Guest
         </button>
@@ -156,16 +179,16 @@ const [search, setSearch] = useState('');
       </div>
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Add guest">
-        <form onSubmit={(e) => { e.preventDefault(); createMut.mutate(); }}>
-          <Field label="Name">
-            <input required className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        <form noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          <Field label="Name" error={errors.name}>
+            <input className={inputCls(errors.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Phone (optional)">
-              <input className={inputClass} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            <Field label="Phone (optional)" error={errors.phone}>
+              <PhoneInput value={form.phone} error={errors.phone} onChange={(phone) => setForm({ ...form, phone })} />
             </Field>
-            <Field label="CNIC (optional)">
-              <input className={inputClass} value={form.cnic} onChange={(e) => setForm({ ...form, cnic: e.target.value })} />
+            <Field label="CNIC (optional)" error={errors.cnic}>
+              <CnicInput value={form.cnic} error={errors.cnic} onChange={(cnic) => setForm({ ...form, cnic })} />
             </Field>
           </div>
 
@@ -209,15 +232,15 @@ const [search, setSearch] = useState('');
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Daily rate (PKR)">
-              <input required type="number" min={0} className={inputClass} value={form.dailyRate} onChange={(e) => setForm({ ...form, dailyRate: Number(e.target.value) })} />
+            <Field label="Daily rate (Rs)" error={errors.dailyRate}>
+              <MoneyInput value={form.dailyRate} error={errors.dailyRate} onChange={(dailyRate) => setForm({ ...form, dailyRate })} />
             </Field>
-            <Field label="Number of days">
-              <input required type="number" min={1} className={inputClass} value={form.days} onChange={(e) => setForm({ ...form, days: Number(e.target.value) })} />
+            <Field label="Number of days" error={errors.days}>
+              <input type="number" inputMode="numeric" min={1} step={1} className={inputCls(errors.days)} value={form.days} onChange={(e) => setForm({ ...form, days: Number(e.target.value) })} />
             </Field>
           </div>
-          <Field label="Check-in date">
-            <input required type="date" className={inputClass} value={form.checkInDate} onChange={(e) => setForm({ ...form, checkInDate: e.target.value })} />
+          <Field label="Check-in date" error={errors.checkInDate}>
+            <input type="date" max={todayISO()} className={inputCls(errors.checkInDate)} value={form.checkInDate} onChange={(e) => setForm({ ...form, checkInDate: e.target.value })} />
           </Field>
           <p className="text-xs text-on-surface-variant mb-3">
             Total: {formatPKR(Number(form.dailyRate) * Number(form.days))} — counted straight into this month's revenue, since guests pay in full at check-in.

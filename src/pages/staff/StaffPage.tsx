@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import AppLayout from '../../components/layout/AppLayout';
 import Modal from '../../components/ui/Modal';
-import { Badge, Field, inputClass } from '../../components/ui/Field';
+import { Badge, Field, inputCls } from '../../components/ui/Field';
+import { MoneyInput, PhoneInput } from '../../components/ui/inputs';
+import { collectErrors, formatPhone, normalizePhone, validateAmount, validatePhone, validateRequired } from '../../domain/validation';
 import { useAuth } from '../../contexts/AuthContext';
-import { createStaff, getAllStaff, getSalaryPayments } from '../../lib/db';
+import { createStaff, getAllStaff, getSalaryPayments } from '../../lib/staff';
 import { formatPKR } from '../../utils/format';
-import { getCurrentPeriod } from '../../utils/period';
+import { getCurrentPeriod } from '../../domain/period';
 import { useLocation } from 'react-router-dom';
 
 const ROLES = ['Warden', 'Guard', 'Cleaner', 'Cook', 'Manager'];
@@ -20,7 +22,8 @@ export default function StaffPage() {
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
 const [form, setForm] = useState(emptyForm);
-const [search, setSearch] = useState('');
+  const [search, setSearch] = useState('');
+  const [errors, setErrors] = useState<Partial<Record<'name' | 'salary' | 'phone', string>>>({});
   const { month, year } = getCurrentPeriod();
 
   const staffQ = useQuery({ queryKey: ['staff', hostelId], queryFn: () => getAllStaff(hostelId) });
@@ -29,9 +32,20 @@ const [search, setSearch] = useState('');
   const salaryPayments = salaryQ.data ?? [];
 
   const createMut = useMutation({
-    mutationFn: () => createStaff(hostelId, form),
+    mutationFn: () => createStaff(hostelId, { ...form, name: form.name.trim(), phone: normalizePhone(form.phone) || undefined }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['staff', hostelId] }); setModalOpen(false); setForm(emptyForm); },
+    meta: { successMessage: 'Staff member added' },
   });
+
+  const submit = () => {
+    const errs = collectErrors({
+      name: validateRequired(form.name, 'Name'),
+      salary: validateAmount(form.salary, { label: 'Salary' }),
+      phone: validatePhone(form.phone),
+    });
+    setErrors(errs);
+    if (Object.keys(errs).length === 0) createMut.mutate();
+  };
 
   const isPaidThisMonth = (staffId: string) => salaryPayments.some((sp) => sp.staffId === staffId && sp.month === month && sp.year === year && sp.paid);
 
@@ -60,7 +74,7 @@ useEffect(() => {
   searchPlaceholder="Search name, phone…"
       actions={
         <button
-          onClick={() => setModalOpen(true)}
+          onClick={() => { setErrors({}); setModalOpen(true); }}
           className="px-4 py-2.5 bg-white text-black rounded-lg font-label-md text-label-md flex items-center gap-2 whitespace-nowrap"
         >
           <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
@@ -104,7 +118,7 @@ useEffect(() => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-body-lg text-body-lg truncate">{s.name}</p>
-                <p className="text-xs text-on-surface-variant">{s.role}{s.phone ? ` · ${s.phone}` : ''}</p>
+                <p className="text-xs text-on-surface-variant">{s.role}{s.phone ? ` · ${formatPhone(s.phone)}` : ''}</p>
               </div>
               <div className="text-right shrink-0">
                 <p className="text-body-sm font-bold mb-1">{formatPKR(s.salary)}/mo</p>
@@ -116,9 +130,9 @@ useEffect(() => {
       </div>
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Add Staff Member">
-        <form onSubmit={(e) => { e.preventDefault(); createMut.mutate(); }}>
-          <Field label="Full name">
-            <input required className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        <form noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          <Field label="Full name" error={errors.name}>
+            <input className={inputCls(errors.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </Field>
           <div className="mb-3">
             <label className="block font-label-md text-label-md text-on-surface-variant mb-1.5">Role</label>
@@ -136,11 +150,11 @@ useEffect(() => {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Monthly salary (PKR)">
-              <input required type="number" min={0} className={inputClass} value={form.salary} onChange={(e) => setForm({ ...form, salary: Number(e.target.value) })} />
+            <Field label="Monthly salary (Rs)" error={errors.salary}>
+              <MoneyInput value={form.salary} error={errors.salary} onChange={(salary) => setForm({ ...form, salary })} />
             </Field>
-            <Field label="Phone (optional)">
-              <input className={inputClass} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            <Field label="Phone (optional)" error={errors.phone}>
+              <PhoneInput value={form.phone} error={errors.phone} onChange={(phone) => setForm({ ...form, phone })} />
             </Field>
           </div>
           <button type="submit" disabled={createMut.isPending} className="w-full py-3 bg-primary text-on-primary rounded-full font-label-md text-label-md">

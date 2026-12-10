@@ -1,18 +1,26 @@
 import { ReactNode } from 'react';
 
 export function Field({
-  label, children,
-}: { label: string; children: ReactNode }) {
+  label, children, error, hint,
+}: { label: string; children: ReactNode; error?: string | null; hint?: string }) {
   return (
     <div className="mb-3">
       <label className="block font-label-md text-label-md text-on-surface-variant mb-1">{label}</label>
       {children}
+      {error ? (
+        <p role="alert" className="text-xs text-error mt-1">{error}</p>
+      ) : hint ? (
+        <p className="text-xs text-on-surface-variant mt-1">{hint}</p>
+      ) : null}
     </div>
   );
 }
 
 export const inputClass =
   'w-full px-4 py-2.5 bg-surface-card border border-border-subtle rounded-lg focus:outline-none focus:border-primary font-body-md text-body-md';
+
+// Same input style with a red border when the field has an error.
+export const inputCls = (error?: string | null) => (error ? `${inputClass} !border-error` : inputClass);
 
 export function StatCard({
   label, value, icon, accent = 'text-on-surface',

@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { Session } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import * as auth from '../lib/auth';
+import { getHostelForUser } from '../lib/settings';
 import { Hostel } from '../types';
-import { isOnboardingDone } from '../lib/db';
+import { isOnboardingDone } from '../lib/settings';
 
 interface AuthContextValue {
   session: Session | null;
@@ -29,16 +30,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const loadHostel = async (userId: string) => {
-    const { data } = await supabase.from('hostels').select('*').eq('id', userId).maybeSingle();
+    const data = await getHostelForUser(userId);
     if (data) {
-      setHostel({
-        id: data.id,
-        name: data.name,
-        ownerName: data.owner_name,
-        phone: data.phone,
-        status: data.status,
-        createdAt: data.created_at,
-      });
+      setHostel(data);
       if (data.status === 'active') {
         setOnboarded(await isOnboardingDone(data.id));
       } else {
@@ -60,22 +54,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.auth.getSession();
+      const current = await auth.getSession();
 
-      if (data.session && isStale()) {
-        await supabase.auth.signOut();
+      if (current && isStale()) {
+        await auth.signOut();
         setSession(null);
         setLoading(false);
         return;
       }
 
-      if (data.session) stampOpenedNow();
-      setSession(data.session);
-      if (data.session?.user?.id) await loadHostel(data.session.user.id);
+      if (current) stampOpenedNow();
+      setSession(current);
+      if (current?.user?.id) await loadHostel(current.user.id);
       setLoading(false);
     })();
 
-    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
+    const unsubscribe = auth.onAuthChange(async (_event, newSession) => {
       setSession(newSession);
       if (newSession?.user?.id) {
         stampOpenedNow();
@@ -85,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
 
-    return () => listener.subscription.unsubscribe();
+    return unsubscribe;
   }, []);
 
   const refreshHostel = async () => {
@@ -94,22 +88,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     localStorage.removeItem(LAST_OPENED_KEY);
-    await supabase.auth.signOut();
+    await auth.signOut();
   };
 
-  // Uses the same email_exists RPC as the mobile app so "forgot
-  // password" can show a real "no account found" message instead of
-  // Supabase's default always-say-success response.
   const resetPassword = async (email: string): Promise<{ error: string | null }> => {
-    const trimmed = email.trim();
-    const { data: exists, error: checkError } = await supabase.rpc('email_exists', { check_email: trimmed });
-    if (checkError) {
-      const { error } = await supabase.auth.resetPasswordForEmail(trimmed);
-      return { error: error ? friendlyAuthError(error.message) : null };
-    }
-    if (!exists) return { error: 'No account found with this email.' };
-    const { error } = await supabase.auth.resetPasswordForEmail(trimmed);
-    return { error: error ? friendlyAuthError(error.message) : null };
+    const err = await auth.sendPasswordReset(email);
+    if (err === 'not_found') return { error: 'No account found with this email.' };
+    return { error: err ? friendlyAuthError(err) : null };
   };
 
   return (

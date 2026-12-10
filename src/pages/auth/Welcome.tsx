@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { saveOwner } from '../../lib/db';
+import { saveOwner } from '../../lib/settings';
+import { PhoneInput } from '../../components/ui/inputs';
+import { friendlyError, toast } from '../../components/ui/toast';
+import { formatPhone, normalizePhone, validatePhone } from '../../domain/validation';
 
 // One-time onboarding — matches the mobile app exactly: collects the
 // owner's name, hostel name, and phone into `app_settings` (shared
@@ -12,7 +15,7 @@ import { saveOwner } from '../../lib/db';
 export default function Welcome() {
   const { hostel, refreshHostel } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: hostel?.ownerName ?? '', hostelName: hostel?.name ?? '', phone: hostel?.phone ?? '' });
+  const [form, setForm] = useState({ name: hostel?.ownerName ?? '', hostelName: hostel?.name ?? '', phone: formatPhone(hostel?.phone) });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,14 +26,20 @@ export default function Welcome() {
       setError('Please fill in your name and hostel name.');
       return;
     }
+    const phoneError = validatePhone(form.phone);
+    if (phoneError) {
+      setError(phoneError);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      await saveOwner(hostel.id, form);
+      await saveOwner(hostel.id, { name: form.name.trim(), hostelName: form.hostelName.trim(), phone: normalizePhone(form.phone) });
+      toast.success('All set! Welcome to Hostelry');
       await refreshHostel();
       navigate('/');
     } catch (e: any) {
-      setError(e.message ?? 'Something went wrong');
+      setError(friendlyError(e));
     } finally {
       setLoading(false);
     }
@@ -72,12 +81,7 @@ export default function Welcome() {
           </div>
           <div>
             <label className="block font-label-md text-label-md text-on-surface-variant mb-1.5">Phone (optional)</label>
-            <input
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              placeholder="0300-0000000"
-              className="w-full px-4 py-3 bg-surface-card border border-border-subtle rounded-lg focus:outline-none focus:border-primary font-body-md text-body-md"
-            />
+            <PhoneInput value={form.phone} onChange={(phone) => setForm({ ...form, phone })} />
           </div>
 
           <button type="submit" disabled={loading} className="w-full py-3.5 bg-primary text-on-primary rounded-full font-label-md text-label-md disabled:opacity-60 mt-2">

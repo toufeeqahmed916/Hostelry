@@ -1,7 +1,8 @@
 import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../../lib/supabase';
-import { friendlyAuthError } from '../../contexts/AuthContext';
+import { signInWithPassword } from '../../lib/auth';
+import { friendlyAuthError, useAuth } from '../../contexts/AuthContext';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
 
 // Pre-filled message for the "Chat on WhatsApp" purchase CTA.
 const SALES_WHATSAPP_NUMBER = '923243633449'; // 03243633449 in international format
@@ -19,6 +20,8 @@ function HostelryMark() {
 
 export default function Login() {
   const navigate = useNavigate();
+  const { resetPassword } = useAuth();
+  const confirm = useConfirm();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -32,10 +35,10 @@ export default function Login() {
     setError(null);
     setInfo(null);
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: identifier.trim(), password });
+    const error = await signInWithPassword(identifier, password);
     setLoading(false);
     if (error) {
-      setError(friendlyAuthError(error.message));
+      setError(friendlyAuthError(error));
       return;
     }
     navigate('/');
@@ -50,19 +53,11 @@ export default function Login() {
       setError('Type your email above first, then tap "Forgot?" again.');
       return;
     }
-    if (!window.confirm(`Send a password reset link to ${identifier.trim()}?`)) return;
+    if (!(await confirm({ title: 'Reset your password?', message: `We will email a reset link to ${identifier.trim()}.`, confirmLabel: 'Send link' }))) return;
     setSendingReset(true);
     setError(null);
     setInfo(null);
-    const trimmed = identifier.trim();
-    const { data: exists, error: checkError } = await supabase.rpc('email_exists', { check_email: trimmed });
-    let resetError: string | null = null;
-    if (checkError || exists) {
-      const { error } = await supabase.auth.resetPasswordForEmail(trimmed);
-      resetError = error ? friendlyAuthError(error.message) : null;
-    } else {
-      resetError = 'No account found with this email.';
-    }
+    const { error: resetError } = await resetPassword(identifier);
     setSendingReset(false);
     if (resetError) setError(resetError);
     else setInfo('Check your email — we sent a password reset link.');

@@ -2,7 +2,11 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import AppLayout from '../../components/layout/AppLayout';
 import { useAuth } from '../../contexts/AuthContext';
-import { deleteRoom, getAllGuests, getAllRooms, getAllStudents } from '../../lib/db';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
+import { toast } from '../../components/ui/toast';
+import { deleteRoom, getAllRooms } from '../../lib/rooms';
+import { getAllGuests } from '../../lib/guests';
+import { getAllStudents } from '../../lib/tenants';
 import { allBedsForRoom } from '../../utils/beds';
 import { getDaysRemaining } from '../../utils/dates';
 import { formatPKR, getInitials } from '../../utils/format';
@@ -13,6 +17,7 @@ export default function RoomDetailPage() {
   const { hostel } = useAuth();
   const hostelId = hostel!.id;
   const qc = useQueryClient();
+  const confirm = useConfirm();
 
   const roomsQ = useQuery({ queryKey: ['rooms', hostelId], queryFn: () => getAllRooms(hostelId) });
   const studentsQ = useQuery({ queryKey: ['students', hostelId], queryFn: () => getAllStudents(hostelId) });
@@ -25,6 +30,7 @@ export default function RoomDetailPage() {
   const deleteMut = useMutation({
     mutationFn: () => deleteRoom(roomId!),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['rooms', hostelId] }); navigate('/rooms'); },
+    meta: { successMessage: 'Room deleted' },
   });
 
   if (roomsQ.isLoading) {
@@ -55,14 +61,14 @@ export default function RoomDetailPage() {
     guest: guestOccupants.find((g) => g.bed === label) ?? null,
   }));
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (totalOccupied > 0) {
-      window.alert(
+      toast.error(
         `This room still has ${totalOccupied} active occupant${totalOccupied > 1 ? 's' : ''} (${occupants.length} student${occupants.length !== 1 ? 's' : ''}, ${guestOccupants.length} guest${guestOccupants.length !== 1 ? 's' : ''}). Check them out or move them to another room before deleting.`
       );
       return;
     }
-    if (window.confirm('Delete this room? This can\'t be undone.')) deleteMut.mutate();
+    if (await confirm({ title: `Delete ${room.name}?`, message: 'This cannot be undone.', danger: true })) deleteMut.mutate();
   };
 
   const goAddStudent = () => navigate('/students', { state: { openAddForRoom: room.id } });

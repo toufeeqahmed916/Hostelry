@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
-import { getOwner } from '../lib/db';
+import { getOwner } from '../lib/settings';
 
 // The greeting name and hostel name shown around the app come from
 // `app_settings` (shared with the mobile app), not the `hostels`

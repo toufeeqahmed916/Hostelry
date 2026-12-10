@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import AppLayout from '../../components/layout/AppLayout';
 import { useAuth } from '../../contexts/AuthContext';
-import { getFullActivity } from '../../lib/db';
+import { getFullActivity } from '../../lib/activity';
 import { ActivityItem } from '../../types';
 import { formatPKR } from '../../utils/format';
 

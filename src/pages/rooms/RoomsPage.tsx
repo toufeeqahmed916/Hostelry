@@ -3,9 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import AppLayout from '../../components/layout/AppLayout';
 import Modal from '../../components/ui/Modal';
-import { Field, inputClass } from '../../components/ui/Field';
+import { Field, inputClass, inputCls } from '../../components/ui/Field';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
+import { toast } from '../../components/ui/toast';
+import { collectErrors, validateRequired } from '../../domain/validation';
 import { useAuth } from '../../contexts/AuthContext';
-import { createRoom, deleteRoom, getAllGuests, getAllRooms, getAllStudents, updateRoom } from '../../lib/db';
+import { createRoom, deleteRoom, getAllRooms, updateRoom } from '../../lib/rooms';
+import { getAllGuests } from '../../lib/guests';
+import { getAllStudents } from '../../lib/tenants';
 import { Room } from '../../types';
 import { allBedsForRoom, occupantsForRoom } from '../../utils/beds';
 import { useLocation } from 'react-router-dom';
@@ -17,6 +22,8 @@ export default function RoomsPage() {
   const hostelId = hostel!.id;
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const confirm = useConfirm();
+  const [errors, setErrors] = useState<Partial<Record<'name' | 'beds' | 'floor', string>>>({});
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Room | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -42,27 +49,49 @@ export default function RoomsPage() {
   const invalidate = () => qc.invalidateQueries({ queryKey: ['rooms', hostelId] });
 
   const createMut = useMutation({
-    mutationFn: () => createRoom(hostelId, form),
+    mutationFn: () => createRoom(hostelId, { ...form, name: form.name.trim() }),
     onSuccess: () => { invalidate(); closeModal(); },
+    meta: { successMessage: 'Room added' },
   });
 
   const updateMut = useMutation({
-    mutationFn: () => updateRoom(editing!.id, form),
+    mutationFn: () => updateRoom(editing!.id, { ...form, name: form.name.trim() }),
     onSuccess: () => { invalidate(); closeModal(); },
+    meta: { successMessage: 'Room updated' },
   });
 
-  const deleteMut = useMutation({ mutationFn: (id: string) => deleteRoom(id), onSuccess: invalidate });
+  const deleteMut = useMutation({ mutationFn: (id: string) => deleteRoom(id), onSuccess: invalidate, meta: { successMessage: 'Room deleted' } });
 
-  const handleDelete = (room: Room) => {
+  const handleDelete = async (room: Room) => {
     const occupants = occupantsForRoom(room.id, students, guests);
     if (occupants.length > 0) {
-      window.alert(`${room.name} still has ${occupants.length} occupant(s). Move or check them out before deleting this room.`);
+      toast.error(`${room.name} still has ${occupants.length} occupant(s). Move or check them out before deleting this room.`);
       return;
     }
-    if (window.confirm(`Delete ${room.name}? This can't be undone.`)) deleteMut.mutate(room.id);
+    if (await confirm({ title: `Delete ${room.name}?`, message: 'This cannot be undone.', danger: true })) deleteMut.mutate(room.id);
   };
 
-  const openAdd = () => { setEditing(null); setForm(emptyForm); setModalOpen(true); };
+  const submit = () => {
+    const occupied = editing ? occupantsForRoom(editing.id, students, guests).length : 0;
+    const name = form.name.trim().toLowerCase();
+    const errs = collectErrors({
+      name:
+        validateRequired(form.name, 'Room name') ??
+        (rooms.some((r) => r.id !== editing?.id && r.name.trim().toLowerCase() === name) ? 'A room with this name already exists' : null),
+      beds: !Number.isInteger(form.beds) || form.beds < 1
+        ? 'Enter at least 1 bed'
+        : form.beds > 26
+          ? 'A room can have at most 26 beds'
+          : form.beds < occupied
+            ? `${occupied} people live here, so beds cannot be less than ${occupied}`
+            : null,
+      floor: Number.isInteger(form.floor) && form.floor >= 0 ? null : 'Floor must be 0 (ground) or higher',
+    });
+    setErrors(errs);
+    if (Object.keys(errs).length === 0) (editing ? updateMut : createMut).mutate();
+  };
+
+  const openAdd = () => { setEditing(null); setForm(emptyForm); setErrors({}); setModalOpen(true); };
   const location = useLocation();
 
 useEffect(() => {
@@ -73,6 +102,7 @@ useEffect(() => {
 }, [location.state]);
   const openEdit = (room: Room) => {
     setEditing(room);
+    setErrors({});
     setForm({ name: room.name, beds: room.beds, floor: room.floor, type: room.type, branch: room.branch, notes: room.notes ?? '' });
     setModalOpen(true);
   };
@@ -177,20 +207,21 @@ useEffect(() => {
 
       <Modal open={modalOpen} onClose={closeModal} title={editing ? 'Edit room' : 'Add room'}>
         <form
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            editing ? updateMut.mutate() : createMut.mutate();
+            submit();
           }}
         >
-          <Field label="Room name">
-            <input required className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Room 101" />
+          <Field label="Room name" error={errors.name}>
+            <input className={inputCls(errors.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Room 101" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Beds">
-              <input required type="number" min={1} className={inputClass} value={form.beds} onChange={(e) => setForm({ ...form, beds: Number(e.target.value) })} />
+            <Field label="Beds" error={errors.beds}>
+              <input type="number" inputMode="numeric" min={1} max={26} step={1} className={inputCls(errors.beds)} value={form.beds} onChange={(e) => setForm({ ...form, beds: Number(e.target.value) })} />
             </Field>
-            <Field label="Floor">
-              <input required type="number" min={0} className={inputClass} value={form.floor} onChange={(e) => setForm({ ...form, floor: Number(e.target.value) })} />
+            <Field label="Floor" error={errors.floor} hint="0 = ground floor">
+              <input type="number" inputMode="numeric" min={0} step={1} className={inputCls(errors.floor)} value={form.floor} onChange={(e) => setForm({ ...form, floor: Number(e.target.value) })} />
             </Field>
           </div>
           <Field label="Type">

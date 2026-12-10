@@ -50,24 +50,15 @@ claude --add-dir ../hostelry-app
   replaced by runtime branding, see below)
 - `supabase/schema.sql`, `supabase/mobile-app-additions.sql`
 
-## Step 0 — repository setup (do this first, before any feature work)
+## Repository and git (Step 0 is done)
 
-The owner has created an empty GitHub repository named **Hostelry**.
-
-1. Confirm the folder has been renamed from `hostelry-web` to `hostelry`; set `"name": "hostelry"`
-   in `package.json`. Update the README title.
-2. Make sure `.gitignore` contains at least:
-   `node_modules/`, `dist/`, `.env`, `.env.*` (but not `.env.example`), `*.tsbuildinfo`,
-   `.DS_Store`, `.netlify/`, `supabase/.temp/`.
-3. Create `.env.example` with `VITE_SUPABASE_URL=` and `VITE_SUPABASE_ANON_KEY=` (empty values).
-   Never commit `.env`. Never put a Supabase **service role** key anywhere in the frontend.
-4. Delete `tsconfig.tsbuildinfo` from the folder (build artefact).
-5. `git init`, `git branch -M main`, first commit "Initial import of Hostelry web",
-   then `git remote add origin https://github.com/<OWNER_USERNAME>/Hostelry.git` — ask the
-   owner for their GitHub username if you don't know it — and `git push -u origin main`.
-6. Copy this file to the repo root as `CLAUDE.md` and the checklist to `docs/ROADMAP.md`, commit.
-7. From then on: one branch per roadmap step (`step-1-cleanup`, `step-2-ui`, …), small commits
-   per task, open a PR into `main` when a step is done. Use the `gh` CLI if available.
+- GitHub: `https://github.com/toufeeqahmed916/Hostelry`, branch `main`. Netlify builds from it
+  (`netlify.toml`).
+- `.env` is never committed; `.env.example` has empty values. Never put a Supabase
+  **service role** key anywhere in the frontend.
+- **The owner commits and pushes to GitHub themselves.** Claude never runs `git commit`, `git push`, creates
+  branches or opens PRs. Read-only git (`status`, `diff`, `log`) is fine. When a task is done,
+  list the changed files and suggest a short commit message.
 
 ## Stack and conventions
 
@@ -81,7 +72,7 @@ The owner has created an empty GitHub repository named **Hostelry**.
 - Pakistan defaults: phone `03XX-XXXXXXX` stored as `923XXXXXXXXX`; CNIC `XXXXX-XXXXXXX-X`.
   Keep country-specific things (currency, ID type, phone prefix, payment methods, language
   defaults) in one config keyed by country so India can be added later.
-- No hard-coded user-facing strings once i18n is added (Step 2): every string goes through `t()`.
+- No hard-coded user-facing strings once i18n is added (Phase 3): every string goes through `t()`.
 - Data access lives in `src/lib/` (split `db.ts` by domain: `rooms.ts`, `tenants.ts`,
   `payments.ts`, `staff.ts`, `expenses.ts`, `guests.ts`, `branding.ts`, `admin.ts`).
   Pages never call `supabase` directly.
@@ -105,7 +96,7 @@ The owner has created an empty GitHub repository named **Hostelry**.
   that condition working (OR it with membership checks) so the Expo app doesn't break.
 - Ask before anything destructive (drops, deletes, data rewrites).
 
-### Target data model (Step 1)
+### Target data model (Phase 2)
 
 - `organizations` — the paying client: name, slug (for subdomain), country, plan, plan_expires_at,
   status (`pending|active|suspended|read_only`), branding (logo_url, primary_color, display_name,
@@ -134,7 +125,7 @@ The owner has created an empty GitHub repository named **Hostelry**.
 - Tenants see the hostel's contact details, never Hostelry's. "Powered by Hostelry" footer only
   when `show_powered_by` is true.
 
-## Delivery flow to implement (Step 2b)
+## Delivery flow to implement (Phase 7)
 
 1. Login page: **Sign in** and **Get access** only. No public signup, no Google sign-in.
 2. Get access form → `access_requests` + logo and payment screenshot to Storage; show platform
@@ -151,8 +142,10 @@ The owner has created an empty GitHub repository named **Hostelry**.
 
 ## How to work
 
-- Work through `docs/ROADMAP.md` in order. Do one task at a time, tick it (`- [x]`) when done,
-  commit with a clear message.
+- Work through `docs/ROADMAP.md` phase by phase (Phase 1 → 10). Do one task at a time, tick it
+  (`- [x]`) when done, then suggest a commit message for the owner to use.
+- Follow the "Pakistan rules" at the top of the roadmap (WhatsApp first, cash first, Urdu/Roman
+  Urdu, weak networks, `Asia/Karachi` time, CNIC, police / Hotel Eye registration).
 - After every task: `npm run build` must pass; run tests; fix TypeScript errors, don't silence them.
 - When a task needs a decision the roadmap doesn't settle, ask the owner briefly, then continue.
 - Before porting a feature from `hostelry-app`, read its implementation there and keep behaviour

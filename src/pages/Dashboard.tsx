@@ -4,10 +4,15 @@ import { useQuery } from '@tanstack/react-query';
 import AppLayout from '../components/layout/AppLayout';
 import { useAuth } from '../contexts/AuthContext';
 import { useOwnerProfile } from '../hooks/useOwnerProfile';
-import { getAllRooms, getAllStudents, getAllPayments, getAllExpenses, getRecentActivity, getAllGuests } from '../lib/db';
-import { ensureCurrentMonthPayments } from '../utils/paymentCycle';
+import { getAllRooms } from '../lib/rooms';
+import { getAllStudents } from '../lib/tenants';
+import { getAllPayments } from '../lib/payments';
+import { getAllExpenses } from '../lib/expenses';
+import { getRecentActivity } from '../lib/activity';
+import { getAllGuests } from '../lib/guests';
+import { ensureCurrentMonthPayments } from '../lib/payments';
 import { formatPKR, formatDate, monthName } from '../utils/format';
-import { TimeFilter, Period, resolvePeriod, periodLabel, computeIncomeAndPending, getCurrentPeriod } from '../utils/period';
+import { TimeFilter, Period, resolvePeriod, periodLabel, computeIncomeAndPending, getCurrentPeriod } from '../domain/period';
 
 const MONTH_NAMES = Array.from({ length: 12 }, (_, i) => monthName(i + 1));
 const MONTH_SHORT = MONTH_NAMES.map((m) => m.slice(0, 3));
@@ -24,7 +29,9 @@ export default function Dashboard() {
   const [pickerYear, setPickerYear] = useState(new Date().getFullYear());
 
   useEffect(() => {
-    ensureCurrentMonthPayments(hostelId).finally(() => setSyncing(false));
+    ensureCurrentMonthPayments(hostelId)
+      .catch(() => undefined) // dashboard still shows saved data if this fails (e.g. weak signal)
+      .finally(() => setSyncing(false));
   }, [hostelId]);
 
   const roomsQ = useQuery({ queryKey: ['rooms', hostelId], queryFn: () => getAllRooms(hostelId) });

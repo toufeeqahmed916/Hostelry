@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import Modal from './ui/Modal';
 import { Field, inputClass } from './ui/Field';
+import { MoneyInput } from './ui/inputs';
+import { todayISO, validateAmount } from '../domain/validation';
 import { formatPKR } from '../utils/format';
 
 interface Props {
@@ -25,6 +27,8 @@ export default function PartialPaymentModal({ open, onClose, studentName, amount
   }, [open, amount]);
 
   const isPartial = collected < amount;
+  // Whole rupees only; the box already stops amounts above what is due.
+  const error = collected > 0 ? validateAmount(collected, { label: 'Amount' }) : null;
 
   return (
     <Modal open={open} onClose={onClose} title={`Record payment — ${studentName}`}>
@@ -38,14 +42,12 @@ export default function PartialPaymentModal({ open, onClose, studentName, amount
         )}
       </div>
 
-      <Field label="Amount collected now (PKR)">
-        <input
-          type="number"
-          min={0}
+      <Field label="Amount collected now (Rs)" error={error}>
+        <MoneyInput
           max={amount}
-          className={inputClass}
           value={collected}
-          onChange={(e) => setCollected(Math.min(amount, Math.max(0, Number(e.target.value))))}
+          error={error}
+          onChange={(v) => setCollected(Math.min(amount, Math.max(0, v)))}
         />
       </Field>
 
@@ -55,14 +57,14 @@ export default function PartialPaymentModal({ open, onClose, studentName, amount
             {formatPKR(amount - collected)} will remain unpaid and roll into next month's due amount.
           </p>
           <Field label="Promise to pay by (optional)">
-            <input type="date" className={inputClass} value={promiseDate} onChange={(e) => setPromiseDate(e.target.value)} />
+            <input type="date" min={todayISO()} className={inputClass} value={promiseDate} onChange={(e) => setPromiseDate(e.target.value)} />
           </Field>
         </>
       )}
 
       <button
         onClick={() => onSubmit(collected, promiseDate || null)}
-        disabled={submitting || collected <= 0}
+        disabled={submitting || collected <= 0 || !!error}
         className="w-full py-3 bg-primary text-on-primary rounded-full font-label-md text-label-md disabled:opacity-50 mt-1"
       >
         {submitting ? 'Saving…' : isPartial ? 'Save Partial Payment' : 'Mark Fully Paid'}

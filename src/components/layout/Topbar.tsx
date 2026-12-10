@@ -3,9 +3,12 @@ import { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../contexts/AuthContext';
 import { useOwnerProfile } from '../../hooks/useOwnerProfile';
-import { getAllGuests, getAllPayments, getAllStaff, getAllStudents, getSalaryPayments } from '../../lib/db';
+import { getAllGuests } from '../../lib/guests';
+import { getAllPayments } from '../../lib/payments';
+import { getAllStaff, getSalaryPayments } from '../../lib/staff';
+import { getAllStudents } from '../../lib/tenants';
 import { getDaysRemaining } from '../../utils/dates';
-import { getCurrentPeriod } from '../../utils/period';
+import { getCurrentPeriod } from '../../domain/period';
 
 export default function Topbar({
   title,

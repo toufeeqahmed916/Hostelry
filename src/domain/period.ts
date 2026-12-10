@@ -1,5 +1,5 @@
 import { Guest, Payment, Student } from '../types';
-import { wasStudentPresentInPeriod, isDueYet } from './paymentCycle';
+import { wasStudentPresentInPeriod, isDueYet } from './rentCycle';
 
 export type TimeFilter = 'all' | 'month' | 'last' | 'custom';
 export interface Period { month: number; year: number; }

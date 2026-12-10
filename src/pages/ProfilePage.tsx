@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import AppLayout from '../components/layout/AppLayout';
-import { Field, inputClass } from '../components/ui/Field';
+import { Field, inputCls } from '../components/ui/Field';
+import { PhoneInput } from '../components/ui/inputs';
+import { collectErrors, formatPhone, normalizePhone, validatePhone, validateRequired } from '../domain/validation';
 import { useAuth } from '../contexts/AuthContext';
 import { useOwnerProfile } from '../hooks/useOwnerProfile';
-import { saveOwner } from '../lib/db';
+import { saveOwner } from '../lib/settings';
 
 export default function ProfilePage() {
   const { hostel, session, signOut, resetPassword } = useAuth();
@@ -15,7 +17,7 @@ export default function ProfilePage() {
   const navigate = useNavigate();
 
   const [editing, setEditing] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<'name' | 'hostelName' | 'phone', string>>>({});
   const [form, setForm] = useState({ name: '', hostelName: '', phone: '' });
 
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -26,21 +28,35 @@ export default function ProfilePage() {
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
 
   useEffect(() => {
-    if (!isLoading) setForm({ name: ownerName, hostelName, phone });
+    if (!isLoading) setForm({ name: ownerName, hostelName, phone: formatPhone(phone) });
   }, [isLoading, ownerName, hostelName, phone]);
 
   const startEdit = () => {
-    setForm({ name: ownerName, hostelName, phone });
+    setForm({ name: ownerName, hostelName, phone: formatPhone(phone) });
+    setErrors({});
     setEditing(true);
   };
 
-  const handleSave = async () => {
+  const saveMut = useMutation({
+    mutationFn: () =>
+      saveOwner(hostel!.id, { name: form.name.trim(), hostelName: form.hostelName.trim(), phone: normalizePhone(form.phone) }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['owner-profile', hostel!.id] });
+      setEditing(false);
+    },
+    meta: { successMessage: 'Profile saved' },
+  });
+  const saving = saveMut.isPending;
+
+  const handleSave = () => {
     if (!hostel) return;
-    setSaving(true);
-    await saveOwner(hostel.id, form);
-    await qc.invalidateQueries({ queryKey: ['owner-profile', hostel.id] });
-    setSaving(false);
-    setEditing(false);
+    const errs = collectErrors({
+      name: validateRequired(form.name, 'Owner name'),
+      hostelName: validateRequired(form.hostelName, 'Hostel name'),
+      phone: validatePhone(form.phone, { required: true }),
+    });
+    setErrors(errs);
+    if (Object.keys(errs).length === 0) saveMut.mutate();
   };
 
   const handleChangePassword = async () => {
@@ -74,14 +90,14 @@ export default function ProfilePage() {
 
           {editing ? (
             <div className="bg-surface-card rounded-xl p-md custom-shadow space-y-3">
-              <Field label="Owner name">
-                <input className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              <Field label="Owner name" error={errors.name}>
+                <input className={inputCls(errors.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               </Field>
-              <Field label="Hostel name">
-                <input className={inputClass} value={form.hostelName} onChange={(e) => setForm({ ...form, hostelName: e.target.value })} />
+              <Field label="Hostel name" error={errors.hostelName}>
+                <input className={inputCls(errors.hostelName)} value={form.hostelName} onChange={(e) => setForm({ ...form, hostelName: e.target.value })} />
               </Field>
-              <Field label="Contact number">
-                <input className={inputClass} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <Field label="Contact number" error={errors.phone}>
+                <PhoneInput value={form.phone} error={errors.phone} onChange={(p) => setForm({ ...form, phone: p })} />
               </Field>
               <div className="flex gap-2 pt-1">
                 <button onClick={handleSave} disabled={saving} className="flex-1 py-2.5 bg-primary text-on-primary rounded-full font-label-md text-label-md disabled:opacity-60">
@@ -94,7 +110,7 @@ export default function ProfilePage() {
             <div className="bg-surface-card rounded-xl custom-shadow overflow-hidden divide-y divide-border-subtle">
               <InfoRow icon="person" label="Owner Name" value={ownerName || '—'} />
               <InfoRow icon="apartment" label="Hostel Name" value={hostelName || '—'} />
-              <InfoRow icon="call" label="Contact Number" value={phone || '—'} />
+              <InfoRow icon="call" label="Contact Number" value={formatPhone(phone) || '—'} />
               <InfoRow icon="mail" label="Email" value={email || '—'} />
             </div>
           )}

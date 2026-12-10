@@ -2,7 +2,10 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import AppLayout from '../../components/layout/AppLayout';
 import { useAuth } from '../../contexts/AuthContext';
-import { checkOutGuest, deleteGuest, getAllGuests } from '../../lib/db';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
+import { toast } from '../../components/ui/toast';
+import { formatPhone } from '../../domain/validation';
+import { checkOutGuest, deleteGuest, getAllGuests } from '../../lib/guests';
 import { formatPKR, formatDate, getInitials } from '../../utils/format';
 import { getDaysRemaining } from '../../utils/dates';
 import { buildWhatsAppLink, guestStayMessage } from '../../utils/whatsapp';
@@ -13,6 +16,7 @@ export default function GuestDetailPage() {
   const { hostel } = useAuth();
   const hostelId = hostel!.id;
   const qc = useQueryClient();
+  const confirm = useConfirm();
 
   const guestsQ = useQuery({ queryKey: ['guests', hostelId], queryFn: () => getAllGuests(hostelId) });
   const guest = (guestsQ.data ?? []).find((g) => g.id === guestId);
@@ -21,19 +25,27 @@ export default function GuestDetailPage() {
     qc.invalidateQueries({ queryKey: ['guests', hostelId] });
     qc.invalidateQueries({ queryKey: ['rooms', hostelId] });
   };
-  const checkoutMut = useMutation({ mutationFn: () => checkOutGuest(guestId!), onSuccess: () => { invalidate(); navigate('/guests'); } });
-  const deleteMut = useMutation({ mutationFn: () => deleteGuest(guestId!), onSuccess: () => { invalidate(); navigate('/guests'); } });
+  const checkoutMut = useMutation({
+    mutationFn: () => checkOutGuest(guestId!),
+    onSuccess: () => { invalidate(); navigate('/guests'); },
+    meta: { successMessage: 'Guest checked out' },
+  });
+  const deleteMut = useMutation({
+    mutationFn: () => deleteGuest(guestId!),
+    onSuccess: () => { invalidate(); navigate('/guests'); },
+    meta: { successMessage: 'Guest record deleted' },
+  });
 
-  const handleCheckout = () => {
-    if (window.confirm(`Mark ${guest?.name} as checked out? This frees up their bed.`)) checkoutMut.mutate();
+  const handleCheckout = async () => {
+    if (await confirm({ title: `Check out ${guest?.name}?`, message: 'This frees up their bed.', confirmLabel: 'Check out' })) checkoutMut.mutate();
   };
-  const handleDelete = () => {
-    if (window.confirm('This permanently removes this guest record, including its revenue. Continue?')) deleteMut.mutate();
+  const handleDelete = async () => {
+    if (await confirm({ title: 'Delete this guest record?', message: 'This permanently removes the record and its revenue. It cannot be undone.', danger: true })) deleteMut.mutate();
   };
   const handleWhatsApp = () => {
     if (!guest) return;
     const link = buildWhatsAppLink(guest.phone, guestStayMessage(guest.name, guest.totalAmount, guest.days));
-    if (!link) { window.alert('This guest has no phone number saved.'); return; }
+    if (!link) { toast.info('This guest has no phone number saved.'); return; }
     window.open(link, '_blank');
   };
 
@@ -81,7 +93,7 @@ export default function GuestDetailPage() {
         <span className="mt-2 px-3 py-1 bg-surface-container rounded-full text-xs font-semibold text-on-surface-variant">
           {guest.roomName ?? '–'} · {guest.bed}
         </span>
-        {guest.phone && <p className="text-xs text-on-surface-variant mt-2">{guest.phone}</p>}
+        {guest.phone && <p className="text-xs text-on-surface-variant mt-2">{formatPhone(guest.phone)}</p>}
       </div>
 
       {/* Status banner */}

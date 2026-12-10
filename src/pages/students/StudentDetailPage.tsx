@@ -5,11 +5,14 @@ import AppLayout from '../../components/layout/AppLayout';
 import { Badge } from '../../components/ui/Field';
 import PartialPaymentModal from '../../components/PartialPaymentModal';
 import { useAuth } from '../../contexts/AuthContext';
-import { deactivateStudent, getAllPayments, getAllStudents, reactivateStudent } from '../../lib/db';
-import { getNextDueDate } from '../../utils/paymentCycle';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
+import { formatPhone } from '../../domain/validation';
+import { deactivateStudent, getAllStudents, reactivateStudent } from '../../lib/tenants';
+import { getAllPayments } from '../../lib/payments';
+import { getNextDueDate } from '../../domain/rentCycle';
 import { formatPKR, formatDate, monthName } from '../../utils/format';
-import { getCurrentPeriod } from '../../utils/period';
-import { useStudentPaymentInfo } from './StudentsPage';
+import { getCurrentPeriod } from '../../domain/period';
+import { confirmMarkLeft, useStudentPaymentInfo } from './useStudentPaymentInfo';
 
 export default function StudentDetailPage() {
   const { studentId } = useParams<{ studentId: string }>();
@@ -17,6 +20,7 @@ export default function StudentDetailPage() {
   const { hostel } = useAuth();
   const hostelId = hostel!.id;
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const { month, year } = getCurrentPeriod();
   const [payModalOpen, setPayModalOpen] = useState(false);
 
@@ -36,13 +40,13 @@ export default function StudentDetailPage() {
   );
 
   const invalidateList = () => qc.invalidateQueries({ queryKey: ['students', hostelId] });
-  const deactivateMut = useMutation({ mutationFn: () => deactivateStudent(student!.id), onSuccess: invalidateList });
-  const reactivateMut = useMutation({ mutationFn: () => reactivateStudent(student!.id), onSuccess: invalidateList });
+  const deactivateMut = useMutation({ mutationFn: () => deactivateStudent(student!.id), onSuccess: invalidateList, meta: { successMessage: 'Marked as left' } });
+  const reactivateMut = useMutation({ mutationFn: () => reactivateStudent(student!.id), onSuccess: invalidateList, meta: { successMessage: 'Tenant reactivated' } });
 
-  const handleToggleActive = () => {
+  const handleToggleActive = async () => {
     if (!student) return;
     if (student.active) {
-      if (window.confirm(`Mark ${student.name} as left? Their payment history stays intact forever — you can reactivate them any time.`)) deactivateMut.mutate();
+      if (await confirmMarkLeft(confirm, student.name)) deactivateMut.mutate();
     } else {
       reactivateMut.mutate();
     }
@@ -116,7 +120,7 @@ export default function StudentDetailPage() {
           </span>
           <Badge tone={student.active ? 'success' : 'neutral'}>{student.active ? 'Active' : 'Inactive'}</Badge>
         </div>
-        {student.phone && <p className="text-xs text-on-surface-variant mt-2">{student.phone}</p>}
+        {student.phone && <p className="text-xs text-on-surface-variant mt-2">{formatPhone(student.phone)}</p>}
         <p className="text-xs text-on-surface-variant">Joined: {formatDate(student.joinDate)}</p>
 
         {student.active && (
@@ -232,7 +236,9 @@ export default function StudentDetailPage() {
           amount={payment.amount - payment.paidAmount}
           carriedAmount={payment.carriedAmount}
           submitting={payMut.isPending}
-          onSubmit={(collected, promiseDate) => payMut.mutate({ collected: payment.paidAmount + collected, promiseDate })}
+          onSubmit={(collected, promiseDate) =>
+            payMut.mutate({ collected: payment.paidAmount + collected, promiseDate }, { onSuccess: () => setPayModalOpen(false) })
+          }
         />
       )}
     </AppLayout>

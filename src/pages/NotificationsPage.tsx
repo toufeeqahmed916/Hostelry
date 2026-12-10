@@ -2,11 +2,14 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import AppLayout from '../components/layout/AppLayout';
 import { useAuth } from '../contexts/AuthContext';
-import { getAllGuests, getAllPayments, getAllStaff, getAllStudents, getSalaryPayments } from '../lib/db';
+import { getAllGuests } from '../lib/guests';
+import { getAllPayments } from '../lib/payments';
+import { getAllStaff, getSalaryPayments } from '../lib/staff';
+import { getAllStudents } from '../lib/tenants';
 import { formatPKR } from '../utils/format';
 import { getDaysRemaining } from '../utils/dates';
-import { getCurrentPeriod } from '../utils/period';
-import { isDueYet } from '../utils/paymentCycle';
+import { getCurrentPeriod } from '../domain/period';
+import { isDueYet } from '../domain/rentCycle';
 
 export default function NotificationsPage() {
   const { hostel } = useAuth();

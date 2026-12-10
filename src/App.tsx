@@ -1,25 +1,26 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import Login from './pages/auth/Login';
 import Pending from './pages/auth/Pending';
 import Welcome from './pages/auth/Welcome';
-import Dashboard from './pages/Dashboard';
-import RoomsPage from './pages/rooms/RoomsPage';
-import RoomDetailPage from './pages/rooms/RoomDetailPage';
-import StudentsPage from './pages/students/StudentsPage';
-import StudentDetailPage from './pages/students/StudentDetailPage';
-import FinancePage from './pages/finance/FinancePage';
-import StaffPage from './pages/staff/StaffPage';
-import StaffDetailPage from './pages/staff/StaffDetailPage';
-import GuestsPage from './pages/guests/GuestsPage';
-import GuestDetailPage from './pages/guests/GuestDetailPage';
-import ReportsPage from './pages/reports/ReportsPage';
-import HistoryPage from './pages/history/HistoryPage';
-import NotificationsPage from './pages/NotificationsPage';
-import MorePage from './pages/MorePage';
-import ProfilePage from './pages/ProfilePage';
-import SupportPage from './pages/SupportPage';
-import FAQsPage from './pages/FAQsPage';
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const RoomsPage = lazy(() => import('./pages/rooms/RoomsPage'));
+const RoomDetailPage = lazy(() => import('./pages/rooms/RoomDetailPage'));
+const StudentsPage = lazy(() => import('./pages/students/StudentsPage'));
+const StudentDetailPage = lazy(() => import('./pages/students/StudentDetailPage'));
+const FinancePage = lazy(() => import('./pages/finance/FinancePage'));
+const StaffPage = lazy(() => import('./pages/staff/StaffPage'));
+const StaffDetailPage = lazy(() => import('./pages/staff/StaffDetailPage'));
+const GuestsPage = lazy(() => import('./pages/guests/GuestsPage'));
+const GuestDetailPage = lazy(() => import('./pages/guests/GuestDetailPage'));
+const ReportsPage = lazy(() => import('./pages/reports/ReportsPage'));
+const HistoryPage = lazy(() => import('./pages/history/HistoryPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const MorePage = lazy(() => import('./pages/MorePage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const SupportPage = lazy(() => import('./pages/SupportPage'));
+const FAQsPage = lazy(() => import('./pages/FAQsPage'));
 
 
 function FullScreenLoader() {
@@ -49,6 +50,7 @@ export default function App() {
   const { session, hostel, onboarded, loading } = useAuth();
 
   return (
+    <Suspense fallback={<FullScreenLoader />}>
     <Routes>
       <Route path="/login" element={!session ? <Login /> : <Navigate to="/" replace />} />
       <Route
@@ -88,5 +90,6 @@ export default function App() {
 <Route path="/faqs" element={<ProtectedRoute><FAQsPage /></ProtectedRoute>} />
 <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }

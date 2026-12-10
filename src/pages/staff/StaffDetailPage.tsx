@@ -4,10 +4,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import AppLayout from '../../components/layout/AppLayout';
 import Modal from '../../components/ui/Modal';
 import { Badge, Field, inputClass } from '../../components/ui/Field';
+import { MoneyInput } from '../../components/ui/inputs';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
+import { formatPhone, validateAmount } from '../../domain/validation';
+import { computeSalaryPayout } from '../../domain/salary';
 import { useAuth } from '../../contexts/AuthContext';
-import { deleteStaffMember, getAdvancesByStaff, getAllStaff, getSalaryPayments, giveAdvance, paySalary, unmarkSalaryPaid } from '../../lib/db';
+import { deleteStaffMember, getAdvancesByStaff, getAllStaff, getSalaryPayments, giveAdvance, paySalary, unmarkSalaryPaid } from '../../lib/staff';
 import { formatPKR, getInitials, monthName } from '../../utils/format';
-import { getCurrentPeriod } from '../../utils/period';
+import { getCurrentPeriod } from '../../domain/period';
 
 export default function StaffDetailPage() {
   const { staffId } = useParams<{ staffId: string }>();
@@ -15,6 +19,8 @@ export default function StaffDetailPage() {
   const { hostel } = useAuth();
   const hostelId = hostel!.id;
   const qc = useQueryClient();
+  const confirm = useConfirm();
+  const [advanceError, setAdvanceError] = useState<string | null>(null);
   const { month, year } = getCurrentPeriod();
   const [advanceModalOpen, setAdvanceModalOpen] = useState(false);
   const [advanceForm, setAdvanceForm] = useState({ amount: 0, notes: '' });
@@ -29,8 +35,7 @@ export default function StaffDetailPage() {
   const isPaid = !!currentPayment?.paid;
   const advances = advancesQ.data ?? [];
   const pendingAdvances = advances.filter((a) => !a.settled);
-  const pendingTotal = pendingAdvances.reduce((s, a) => s + a.amount, 0);
-  const netPayout = Math.max(0, (staff?.salary ?? 0) - pendingTotal);
+  const { advanceTotal: pendingTotal, netAmount: netPayout } = computeSalaryPayout(staff?.salary ?? 0, pendingAdvances, staff?.name ?? '');
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['salary-payments', hostelId] });
@@ -41,25 +46,47 @@ export default function StaffDetailPage() {
   const payMut = useMutation({
     mutationFn: () => paySalary(hostelId, staff!.id, staff!.name, month, year, staff!.salary),
     onSuccess: invalidate,
+    meta: { successMessage: 'Salary marked paid' },
   });
   const undoMut = useMutation({
     mutationFn: () => unmarkSalaryPaid(currentPayment!.id, currentPayment!.expenseId ?? null, hostelId, staff!.id, currentPayment!.paidDate ?? null),
     onSuccess: invalidate,
+    meta: { successMessage: 'Salary payment undone' },
   });
   const advanceMut = useMutation({
     mutationFn: () => giveAdvance(hostelId, staff!.id, staff!.name, advanceForm.amount, advanceForm.notes || undefined),
     onSuccess: () => { invalidate(); setAdvanceModalOpen(false); setAdvanceForm({ amount: 0, notes: '' }); },
+    meta: { successMessage: 'Advance recorded' },
   });
   const removeMut = useMutation({
     mutationFn: () => deleteStaffMember(staff!.id),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['staff', hostelId] }); navigate('/staff'); },
+    meta: { successMessage: 'Staff member removed' },
   });
 
-  const handleUndo = () => {
-    if (window.confirm('Undo this payment? This removes it and its linked expense record, and un-settles any advances that were deducted.')) undoMut.mutate();
+  const handleUndo = async () => {
+    const ok = await confirm({
+      title: 'Undo this salary payment?',
+      message: 'This removes the payment and its expense record, and un-settles any advances that were deducted.',
+      confirmLabel: 'Undo payment',
+      danger: true,
+    });
+    if (ok) undoMut.mutate();
   };
-  const handleRemove = () => {
-    if (window.confirm(`Remove ${staff?.name} from staff? Their salary and advance history is kept — this only takes them off the active list.`)) removeMut.mutate();
+  const handleRemove = async () => {
+    const ok = await confirm({
+      title: `Remove ${staff?.name} from staff?`,
+      message: 'Their salary and advance history is kept. This only takes them off the active list.',
+      confirmLabel: 'Remove',
+      danger: true,
+    });
+    if (ok) removeMut.mutate();
+  };
+
+  const submitAdvance = () => {
+    const err = validateAmount(advanceForm.amount, { label: 'Advance' });
+    setAdvanceError(err);
+    if (!err) advanceMut.mutate();
   };
 
   if (staffQ.isLoading) {
@@ -97,7 +124,7 @@ export default function StaffDetailPage() {
         </div>
         <p className="font-headline-sm text-headline-sm">{staff.name}</p>
         <span className="mt-2 px-3 py-1 bg-surface-container rounded-full text-xs font-semibold text-on-surface-variant">{staff.role}</span>
-        {staff.phone && <p className="text-xs text-on-surface-variant mt-2">{staff.phone}</p>}
+        {staff.phone && <p className="text-xs text-on-surface-variant mt-2">{formatPhone(staff.phone)}</p>}
       </div>
 
       {pendingTotal > 0 && (
@@ -199,12 +226,12 @@ export default function StaffDetailPage() {
       </button>
 
       <Modal open={advanceModalOpen} onClose={() => setAdvanceModalOpen(false)} title="Give Advance (Peshgi)">
-        <form onSubmit={(e) => { e.preventDefault(); advanceMut.mutate(); }}>
+        <form noValidate onSubmit={(e) => { e.preventDefault(); submitAdvance(); }}>
           <p className="text-body-sm text-on-surface-variant mb-3">
             This is recorded as an expense right away, and automatically deducted from {staff.name}'s next salary payment.
           </p>
-          <Field label="Amount (PKR)">
-            <input required type="number" min={1} className={inputClass} value={advanceForm.amount} onChange={(e) => setAdvanceForm({ ...advanceForm, amount: Number(e.target.value) })} />
+          <Field label="Amount (Rs)" error={advanceError}>
+            <MoneyInput value={advanceForm.amount} error={advanceError} onChange={(amount) => setAdvanceForm({ ...advanceForm, amount })} />
           </Field>
           <Field label="Notes (optional)">
             <textarea className={inputClass} rows={2} value={advanceForm.notes} onChange={(e) => setAdvanceForm({ ...advanceForm, notes: e.target.value })} />
