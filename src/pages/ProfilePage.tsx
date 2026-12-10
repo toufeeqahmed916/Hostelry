@@ -1,0 +1,191 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import AppLayout from '../components/layout/AppLayout';
+import { Field, inputClass } from '../components/ui/Field';
+import { useAuth } from '../contexts/AuthContext';
+import { useOwnerProfile } from '../hooks/useOwnerProfile';
+import { saveOwner } from '../lib/db';
+
+export default function ProfilePage() {
+  const { hostel, session, signOut, resetPassword } = useAuth();
+  const { ownerName, hostelName, phone, isLoading } = useOwnerProfile();
+  const email = session?.user?.email ?? '';
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({ name: '', hostelName: '', phone: '' });
+
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetStatus, setResetStatus] = useState<'idle' | 'sent' | 'error'>('idle');
+  const [resetError, setResetError] = useState<string | null>(null);
+
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+
+  useEffect(() => {
+    if (!isLoading) setForm({ name: ownerName, hostelName, phone });
+  }, [isLoading, ownerName, hostelName, phone]);
+
+  const startEdit = () => {
+    setForm({ name: ownerName, hostelName, phone });
+    setEditing(true);
+  };
+
+  const handleSave = async () => {
+    if (!hostel) return;
+    setSaving(true);
+    await saveOwner(hostel.id, form);
+    await qc.invalidateQueries({ queryKey: ['owner-profile', hostel.id] });
+    setSaving(false);
+    setEditing(false);
+  };
+
+  const handleChangePassword = async () => {
+    if (!email) return;
+    setResetting(true);
+    setResetStatus('idle');
+    const { error } = await resetPassword(email);
+    setResetting(false);
+    setConfirmingReset(false);
+    if (error) { setResetStatus('error'); setResetError(error); } else { setResetStatus('sent'); }
+  };
+
+  return (
+    <AppLayout title="Profile">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg items-start max-w-5xl">
+        {/* Left column — identity */}
+        <div className="space-y-lg">
+          <div className="bg-surface-card rounded-2xl p-lg custom-shadow flex flex-col items-center text-center">
+            <div className="w-20 h-20 rounded-full bg-on-surface text-surface flex items-center justify-center font-bold text-2xl">
+              {ownerName?.[0]?.toUpperCase() ?? 'H'}
+            </div>
+            <p className="font-headline-sm text-headline-sm mt-3">{ownerName || '—'}</p>
+            <p className="text-body-sm text-on-surface-variant">{hostelName || '—'}</p>
+            {!editing && (
+              <button onClick={startEdit} className="text-xs font-semibold text-primary flex items-center gap-1 mt-3">
+                <span className="material-symbols-outlined" style={{ fontSize: 14 }}>edit</span>
+                Edit profile
+              </button>
+            )}
+          </div>
+
+          {editing ? (
+            <div className="bg-surface-card rounded-xl p-md custom-shadow space-y-3">
+              <Field label="Owner name">
+                <input className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              </Field>
+              <Field label="Hostel name">
+                <input className={inputClass} value={form.hostelName} onChange={(e) => setForm({ ...form, hostelName: e.target.value })} />
+              </Field>
+              <Field label="Contact number">
+                <input className={inputClass} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              </Field>
+              <div className="flex gap-2 pt-1">
+                <button onClick={handleSave} disabled={saving} className="flex-1 py-2.5 bg-primary text-on-primary rounded-full font-label-md text-label-md disabled:opacity-60">
+                  {saving ? 'Saving…' : 'Save'}
+                </button>
+                <button onClick={() => setEditing(false)} className="flex-1 py-2.5 bg-surface-container rounded-full font-label-md text-label-md">Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-surface-card rounded-xl custom-shadow overflow-hidden divide-y divide-border-subtle">
+              <InfoRow icon="person" label="Owner Name" value={ownerName || '—'} />
+              <InfoRow icon="apartment" label="Hostel Name" value={hostelName || '—'} />
+              <InfoRow icon="call" label="Contact Number" value={phone || '—'} />
+              <InfoRow icon="mail" label="Email" value={email || '—'} />
+            </div>
+          )}
+        </div>
+
+        {/* Right column — support + account */}
+        <div className="space-y-lg">
+          <div>
+            <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-2">Support</p>
+            <div className="bg-surface-card rounded-xl custom-shadow overflow-hidden divide-y divide-border-subtle">
+              <LinkRow icon="help" label="Get Help" onClick={() => navigate('/faqs')} />
+              <LinkRow icon="description" label="Terms of Service" external />
+              <LinkRow icon="shield" label="Privacy Policy" external />
+            </div>
+          </div>
+
+          <div>
+            <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-2">Account</p>
+
+            {resetStatus === 'sent' && <p className="text-body-sm text-success-green bg-success-green/10 px-3 py-2 rounded-lg mb-2">Check your email — we sent a password reset link.</p>}
+            {resetStatus === 'error' && resetError && <p className="text-body-sm text-error bg-error-container/40 px-3 py-2 rounded-lg mb-2">{resetError}</p>}
+
+            <div className="space-y-2">
+              {!confirmingReset ? (
+                <button onClick={() => setConfirmingReset(true)} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3.5 text-left">
+                  <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined" style={{ fontSize: 18 }}>key</span>
+                  </div>
+                  <span className="flex-1 text-body-sm font-semibold">Change Password</span>
+                  <span className="material-symbols-outlined text-outline-variant" style={{ fontSize: 18 }}>chevron_right</span>
+                </button>
+              ) : (
+                <div className="bg-surface-card rounded-xl p-md custom-shadow space-y-2.5">
+                  <p className="text-body-sm">We'll email a password reset link to {email}.</p>
+                  <div className="flex gap-2">
+                    <button onClick={handleChangePassword} disabled={resetting} className="flex-1 py-2.5 bg-primary text-on-primary rounded-full font-label-md text-label-md disabled:opacity-60">
+                      {resetting ? 'Sending…' : 'Send'}
+                    </button>
+                    <button onClick={() => setConfirmingReset(false)} className="flex-1 py-2.5 bg-surface-container rounded-full font-label-md text-label-md">Cancel</button>
+                  </div>
+                </div>
+              )}
+
+              {!confirmingSignOut ? (
+                <button onClick={() => setConfirmingSignOut(true)} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3.5 text-left">
+                  <div className="w-10 h-10 rounded-full bg-error-container flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-error" style={{ fontSize: 18 }}>logout</span>
+                  </div>
+                  <span className="flex-1 text-body-sm font-semibold text-error">Log Out</span>
+                </button>
+              ) : (
+                <div className="bg-surface-card rounded-xl p-md custom-shadow space-y-2.5">
+                  <p className="text-body-sm">You can log back in anytime with the same email and password.</p>
+                  <div className="flex gap-2">
+                    <button onClick={signOut} className="flex-1 py-2.5 bg-error text-on-error rounded-full font-label-md text-label-md">Yes, log out</button>
+                    <button onClick={() => setConfirmingSignOut(false)} className="flex-1 py-2.5 bg-surface-container rounded-full font-label-md text-label-md">Cancel</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </AppLayout>
+  );
+}
+
+function InfoRow({ icon, label, value }: { icon: string; label: string; value: string }) {
+  return (
+    <div className="flex items-center gap-3.5 p-md">
+      <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0">
+        <span className="material-symbols-outlined" style={{ fontSize: 18 }}>{icon}</span>
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-xs text-on-surface-variant">{label}</p>
+        <p className="text-body-sm font-semibold truncate">{value}</p>
+      </div>
+    </div>
+  );
+}
+
+function LinkRow({ icon, label, onClick, external }: { icon: string; label: string; onClick?: () => void; external?: boolean }) {
+  return (
+    <button onClick={onClick} className="w-full flex items-center gap-3.5 p-md text-left hover:bg-surface-container-low transition-colors">
+      <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0">
+        <span className="material-symbols-outlined" style={{ fontSize: 18 }}>{icon}</span>
+      </div>
+      <span className="flex-1 text-body-sm font-semibold">{label}</span>
+      <span className="material-symbols-outlined text-outline-variant shrink-0" style={{ fontSize: 18 }}>
+        {external ? 'open_in_new' : 'chevron_right'}
+      </span>
+    </button>
+  );
+}

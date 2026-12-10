@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: 'Inter', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Hostelry Core "Paper" card shadow — Level 1 tonal elevation */
+.paper-shadow {
+  box-shadow: rgba(28, 28, 28, 0.06) 0px 2px 8px 0px;
+}
+.paper-shadow-lg {
+  box-shadow: rgba(28, 28, 28, 0.1) 0px 4px 16px 0px;
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.custom-shadow {
+  box-shadow: rgba(28, 28, 28, 0.06) 0px 2px 8px 0px;
+}
+.custom-shadow-lg {
+  box-shadow: rgba(28, 28, 28, 0.12) 0px 8px 24px 0px;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
