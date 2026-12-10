@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import EmptyState, { EmptyAction } from '../../components/ui/EmptyState';
+import { SkeletonList } from '../../components/ui/Skeleton';
 import AppLayout from '../../components/layout/AppLayout';
 import Modal from '../../components/ui/Modal';
 import { Badge, Field, inputCls } from '../../components/ui/Field';
@@ -21,6 +24,7 @@ type FormErrors = Partial<Record<'name' | 'phone' | 'cnic' | 'dailyRate' | 'days
 
 export default function GuestsPage() {
   const { hostel } = useAuth();
+  const { t } = useTranslation();
   const hostelId = hostel!.id;
   const qc = useQueryClient();
   const location = useLocation();
@@ -69,17 +73,17 @@ export default function GuestsPage() {
       });
     },
     onSuccess: () => { invalidate(); setModalOpen(false); setForm(emptyForm()); },
-    meta: { successMessage: 'Guest checked in' },
+    meta: { successMessage: t('guests.checkedIn') },
   });
 
   const submit = () => {
     const errs: FormErrors = collectErrors({
-      name: validateRequired(form.name, 'Name'),
+      name: validateRequired(form.name, t('common.name')),
       phone: validatePhone(form.phone),
       cnic: validateCnic(form.cnic),
-      dailyRate: validateAmount(form.dailyRate, { label: 'Daily rate' }),
-      days: Number.isInteger(form.days) && form.days >= 1 ? null : 'Enter at least 1 day',
-      checkInDate: validatePastDate(form.checkInDate, { label: 'Check-in date' }),
+      dailyRate: validateAmount(form.dailyRate, { label: t('guests.dailyRate') }),
+      days: Number.isInteger(form.days) && form.days >= 1 ? null : t('guests.atLeastOneDay'),
+      checkInDate: validatePastDate(form.checkInDate, { label: t('guests.checkInDate') }),
     });
     setErrors(errs);
     if (Object.keys(errs).length === 0) createMut.mutate();
@@ -108,21 +112,21 @@ export default function GuestsPage() {
 
   return (
     <AppLayout
-  title="Guests"
-  search={search}
-  onSearchChange={setSearch}
-  searchPlaceholder="Search name, room, phone…"
+      title={t('nav.guests')}
+      search={search}
+      onSearchChange={setSearch}
+      searchPlaceholder={t('tenants.searchPlaceholder')}
       actions={
-        <button onClick={() => { setForm(emptyForm()); setErrors({}); setModalOpen(true); }} className="px-4 py-2.5 bg-white text-black rounded-lg font-label-md text-label-md flex items-center gap-2 whitespace-nowrap">
+        <button onClick={() => { setForm(emptyForm()); setErrors({}); setModalOpen(true); }} className="px-4 py-2.5 bg-on-chrome text-chrome rounded-lg font-label-md text-label-md flex items-center gap-2 whitespace-nowrap">
           <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
-          Add Guest
+          {t('common.add')}
         </button>
       }
     >
       <div className="bg-primary text-on-primary rounded-2xl p-md custom-shadow">
-        <p className="text-xs opacity-60 tracking-wide">TOTAL GUEST REVENUE</p>
+        <p className="text-xs opacity-60 tracking-wide">{t('guests.totalRevenue')}</p>
         <p className="font-currency-display text-[28px] font-bold mt-1">{formatPKR(totalRevenue)}</p>
-        <p className="text-xs opacity-60 mt-1.5">{activeCount} currently staying</p>
+        <p className="text-xs opacity-60 mt-1.5">{t('guests.stayingNowCount', { count: activeCount })}</p>
       </div>
 
       <div className="flex gap-2">
@@ -132,18 +136,23 @@ export default function GuestsPage() {
             onClick={() => setFilter(f)}
             className={`px-4 py-1.5 rounded-full text-body-sm font-semibold ${filter === f ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'}`}
           >
-            {f === 'active' ? 'Staying Now' : f === 'past' ? 'Checked Out' : 'All'}
+            {f === 'active' ? t('guests.stayingNow') : f === 'past' ? t('finance.checkedOut') : t('common.all')}
           </button>
         ))}
       </div>
 
-      {guestsQ.isLoading && <p className="text-body-sm text-on-surface-variant">Loading…</p>}
+      {guestsQ.isLoading && <SkeletonList rows={3} />}
       {!guestsQ.isLoading && filtered.length === 0 && (
-        <div className="bg-surface-card rounded-xl p-lg text-center custom-shadow">
-          <p className="text-body-sm text-on-surface-variant">
-            {guests.length === 0 ? 'No guests recorded yet. Add a short-stay guest to a vacant bed to get started.' : 'No guests match this filter.'}
-          </p>
-        </div>
+        guests.length === 0 ? (
+          <EmptyState
+            icon="person_add"
+            title={t('guests.emptyTitle')}
+            message={t('guests.emptyMessage')}
+            action={<EmptyAction label={t('guests.add')} onClick={() => { setForm(emptyForm()); setErrors({}); setModalOpen(true); }} />}
+          />
+        ) : (
+          <EmptyState icon="filter_list_off" title={t('guests.noMatch')} />
+        )
       )}
 
       <div className="space-y-3">
@@ -154,23 +163,23 @@ export default function GuestsPage() {
             <button
               key={g.id}
               onClick={() => navigate(`/guests/${g.id}`)}
-              className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3 text-left hover:shadow-md transition-shadow"
+              className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3 text-start hover:shadow-md transition-shadow"
             >
-              <div className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: g.active ? '#eff6ff' : '#f1edec' }}>
-                <span className="font-bold text-sm" style={{ color: g.active ? '#3b82f6' : '#9ca3af' }}>{getInitials(g.name)}</span>
+              <div className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: g.active ? 'rgb(var(--c-tint-blue))' : 'rgb(var(--c-surface-container))' }}>
+                <span className="font-bold text-sm" style={{ color: g.active ? 'rgb(var(--c-accent-blue))' : 'rgb(var(--c-muted))' }}>{getInitials(g.name)}</span>
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-body-lg text-body-lg truncate">{g.name}</p>
-                <p className="text-xs text-on-surface-variant">{g.roomName ?? '–'} · {g.bed} · {g.days} day{g.days > 1 ? 's' : ''}</p>
+                <p className="text-xs text-on-surface-variant">{g.roomName ?? '–'} · {g.bed} · {t('guests.days', { count: g.days })}</p>
               </div>
-              <div className="text-right shrink-0">
+              <div className="text-end shrink-0">
                 <p className="text-body-sm font-bold mb-1">{formatPKR(g.totalAmount)}</p>
                 {g.active ? (
                   <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${overdue ? 'bg-error-container text-on-error-container' : 'bg-success-green/10 text-success-green'}`}>
-                    {overdue ? `${Math.abs(daysLeft)}d OVERDUE` : daysLeft === 0 ? 'LAST DAY' : `${daysLeft}d LEFT`}
+                    {overdue ? t('guests.daysOverdueShort', { count: Math.abs(daysLeft) }) : daysLeft === 0 ? t('guests.lastDay') : t('guests.daysLeftShort', { count: daysLeft })}
                   </span>
                 ) : (
-                  <Badge tone="neutral">Checked out</Badge>
+                  <Badge tone="neutral">{t('finance.checkedOut')}</Badge>
                 )}
               </div>
             </button>
@@ -178,23 +187,23 @@ export default function GuestsPage() {
         })}
       </div>
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Add guest">
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={t('guests.add')}>
         <form noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <Field label="Name" error={errors.name}>
+          <Field label={t('common.name')} error={errors.name}>
             <input className={inputCls(errors.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Phone (optional)" error={errors.phone}>
+            <Field label={t('welcome.phoneOptional')} error={errors.phone}>
               <PhoneInput value={form.phone} error={errors.phone} onChange={(phone) => setForm({ ...form, phone })} />
             </Field>
-            <Field label="CNIC (optional)" error={errors.cnic}>
+            <Field label={t('tenants.cnicOptional')} error={errors.cnic}>
               <CnicInput value={form.cnic} error={errors.cnic} onChange={(cnic) => setForm({ ...form, cnic })} />
             </Field>
           </div>
 
           <div className="mb-3">
-            <label className="block font-label-md text-label-md text-on-surface-variant mb-1.5">Select room</label>
-            {rooms.length === 0 && <p className="text-body-sm text-on-surface-variant">Add a room first.</p>}
+            <label className="block font-label-md text-label-md text-on-surface-variant mb-1.5">{t('tenants.selectRoom')}</label>
+            {rooms.length === 0 && <p className="text-body-sm text-on-surface-variant">{t('tenants.addRoomFirst')}</p>}
             <div className="flex flex-wrap gap-2">
               {rooms.map((r) => (
                 <button
@@ -211,9 +220,9 @@ export default function GuestsPage() {
 
           {selectedRoom && (
             <div className="mb-3">
-              <label className="block font-label-md text-label-md text-on-surface-variant mb-1.5">Select bed</label>
+              <label className="block font-label-md text-label-md text-on-surface-variant mb-1.5">{t('tenants.selectBed')}</label>
               {availableBeds.length === 0 ? (
-                <p className="text-body-sm text-error">This room is fully occupied — pick another room.</p>
+                <p className="text-body-sm text-error">{t('tenants.roomFull')}</p>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {availableBeds.map((bed) => (
@@ -232,21 +241,21 @@ export default function GuestsPage() {
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Daily rate (Rs)" error={errors.dailyRate}>
+            <Field label={t('guests.dailyRateRs')} error={errors.dailyRate}>
               <MoneyInput value={form.dailyRate} error={errors.dailyRate} onChange={(dailyRate) => setForm({ ...form, dailyRate })} />
             </Field>
-            <Field label="Number of days" error={errors.days}>
+            <Field label={t('guests.numberOfDays')} error={errors.days}>
               <input type="number" inputMode="numeric" min={1} step={1} className={inputCls(errors.days)} value={form.days} onChange={(e) => setForm({ ...form, days: Number(e.target.value) })} />
             </Field>
           </div>
-          <Field label="Check-in date" error={errors.checkInDate}>
+          <Field label={t('guests.checkInDate')} error={errors.checkInDate}>
             <input type="date" max={todayISO()} className={inputCls(errors.checkInDate)} value={form.checkInDate} onChange={(e) => setForm({ ...form, checkInDate: e.target.value })} />
           </Field>
           <p className="text-xs text-on-surface-variant mb-3">
-            Total: {formatPKR(Number(form.dailyRate) * Number(form.days))} — counted straight into this month's revenue, since guests pay in full at check-in.
+            {t('guests.totalNote', { amount: formatPKR(Number(form.dailyRate) * Number(form.days)) })}
           </p>
           <button type="submit" disabled={createMut.isPending || !form.roomId || !form.bed} className="w-full py-3 bg-primary text-on-primary rounded-full font-label-md text-label-md disabled:opacity-50">
-            Add guest
+            {t('guests.add')}
           </button>
         </form>
       </Modal>

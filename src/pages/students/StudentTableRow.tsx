@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import PartialPaymentModal from '../../components/PartialPaymentModal';
 import { formatDate, formatPKR } from '../../utils/format';
 import type { Student } from '../../types';
@@ -18,10 +19,11 @@ export interface StudentRowProps {
 
 const MENU_HEIGHT = 220;
 const MENU_WIDTH = 192;
-const menuItem = 'w-full text-left px-4 py-2.5 text-body-sm hover:bg-surface-container-low flex items-center gap-2';
+const menuItem = 'w-full text-start px-4 py-2.5 text-body-sm hover:bg-surface-container-low flex items-center gap-2';
 
 // Desktop table row with a "more" menu.
 export default function StudentTableRow({ student, hostelId, month, year, onView, onEdit, onDeactivate, onReactivate }: StudentRowProps) {
+  const { t } = useTranslation();
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<{ top: number; left: number; openUp: boolean } | null>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
@@ -33,7 +35,9 @@ export default function StudentTableRow({ student, hostelId, month, year, onView
     const rect = menuBtnRef.current?.getBoundingClientRect();
     if (!rect) return;
     const openUp = window.innerHeight - rect.bottom < MENU_HEIGHT;
-    setMenuPos({ top: openUp ? rect.top - 4 : rect.bottom + 4, left: rect.right - MENU_WIDTH, openUp });
+    // The menu opens towards the inside of the table (left in English, right in Urdu).
+    const rtl = document.documentElement.dir === 'rtl';
+    setMenuPos({ top: openUp ? rect.top - 4 : rect.bottom + 4, left: rtl ? rect.left : rect.right - MENU_WIDTH, openUp });
   };
 
   return (
@@ -46,21 +50,21 @@ export default function StudentTableRow({ student, hostelId, month, year, onView
           <div className="min-w-0">
             <p className="font-semibold text-body-md text-on-surface truncate">{student.name}</p>
             <p className="text-[11px] text-on-surface-variant">
-              {student.active ? `Joined ${formatDate(student.joinDate)}` : `Left ${student.leftMonth}/${student.leftYear}`}
+              {student.active ? t('tenants.joinedOn', { date: formatDate(student.joinDate) }) : t('tenants.leftOn', { date: `${student.leftMonth}/${student.leftYear}` })}
             </p>
           </div>
         </div>
       </td>
-      <td className="px-5 py-3 text-body-md cursor-pointer" onClick={onView}>{student.roomName ?? '–'} · Bed {student.bed}</td>
+      <td className="px-5 py-3 text-body-md cursor-pointer" onClick={onView}>{student.roomName ?? '–'} · {t('tenants.bedLabel', { bed: student.bed })}</td>
       <td className="px-5 py-3 font-semibold text-body-md cursor-pointer" onClick={onView}>{formatPKR(student.rent)}</td>
       <td className="px-5 py-3">
         <StudentStatusBadge status={status} student={student} />
       </td>
-      <td className="px-5 py-3 text-right relative">
+      <td className="px-5 py-3 text-end relative">
         <button
           ref={menuBtnRef}
           onClick={toggleMenu}
-          aria-label={`Actions for ${student.name}`}
+          aria-label={t('tenants.actionsFor', { name: student.name })}
           className="p-2 rounded-lg hover:bg-surface-container transition-colors text-on-surface-variant"
         >
           <span className="material-symbols-outlined" style={{ fontSize: 20 }}>more_vert</span>
@@ -69,34 +73,34 @@ export default function StudentTableRow({ student, hostelId, month, year, onView
           <>
             <div className="fixed inset-0 z-10" onClick={closeMenu} />
             <div
-              className="fixed z-20 bg-surface-card border border-border-subtle rounded-lg custom-shadow-lg py-1 w-48 text-left"
+              className="fixed z-20 bg-surface-card border border-border-subtle rounded-lg custom-shadow-lg py-1 w-48 text-start"
               style={{ top: menuPos.top, left: menuPos.left, transform: menuPos.openUp ? 'translateY(-100%)' : undefined }}
             >
               {student.active && payment && !payment.paid && (
                 <button onClick={() => { setPayModalOpen(true); closeMenu(); }} className={menuItem}>
                   <span className="material-symbols-outlined" style={{ fontSize: 18 }}>payments</span>
-                  {isPartiallyPaid ? 'Collect rest' : 'Mark paid'}
+                  {isPartiallyPaid ? t('finance.collectRest') : t('finance.markPaid')}
                 </button>
               )}
               {reminderLink && (
                 <a href={reminderLink} target="_blank" rel="noreferrer" onClick={closeMenu} className={`${menuItem} text-success-green`}>
                   <span className="material-symbols-outlined" style={{ fontSize: 18 }}>chat</span>
-                  WhatsApp reminder
+                  {t('tenants.whatsappReminder')}
                 </a>
               )}
               <button onClick={() => { onEdit(); closeMenu(); }} className={menuItem}>
                 <span className="material-symbols-outlined" style={{ fontSize: 18 }}>edit</span>
-                Edit
+                {t('common.edit')}
               </button>
               {student.active ? (
                 <button onClick={() => { closeMenu(); onDeactivate(); }} className={`${menuItem} text-error`}>
-                  <span className="material-symbols-outlined" style={{ fontSize: 18 }}>logout</span>
-                  Mark as left
+                  <span className="material-symbols-outlined rtl-flip" style={{ fontSize: 18 }}>logout</span>
+                  {t('tenants.markLeft')}
                 </button>
               ) : (
                 <button onClick={() => { onReactivate(); closeMenu(); }} className={menuItem}>
-                  <span className="material-symbols-outlined" style={{ fontSize: 18 }}>login</span>
-                  Reactivate
+                  <span className="material-symbols-outlined rtl-flip" style={{ fontSize: 18 }}>login</span>
+                  {t('tenants.reactivate')}
                 </button>
               )}
             </div>

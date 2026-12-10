@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import AppLayout from '../components/layout/AppLayout';
 import { Field, inputCls } from '../components/ui/Field';
 import { PhoneInput } from '../components/ui/inputs';
@@ -8,6 +9,7 @@ import { collectErrors, formatPhone, normalizePhone, validatePhone, validateRequ
 import { useAuth } from '../contexts/AuthContext';
 import { useOwnerProfile } from '../hooks/useOwnerProfile';
 import { saveOwner } from '../lib/settings';
+import AppearanceSettings from './settings/AppearanceSettings';
 
 export default function ProfilePage() {
   const { hostel, session, signOut, resetPassword } = useAuth();
@@ -15,6 +17,7 @@ export default function ProfilePage() {
   const email = session?.user?.email ?? '';
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const [editing, setEditing] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<'name' | 'hostelName' | 'phone', string>>>({});
@@ -44,15 +47,15 @@ export default function ProfilePage() {
       await qc.invalidateQueries({ queryKey: ['owner-profile', hostel!.id] });
       setEditing(false);
     },
-    meta: { successMessage: 'Profile saved' },
+    meta: { successMessage: t('profile.saved') },
   });
   const saving = saveMut.isPending;
 
   const handleSave = () => {
     if (!hostel) return;
     const errs = collectErrors({
-      name: validateRequired(form.name, 'Owner name'),
-      hostelName: validateRequired(form.hostelName, 'Hostel name'),
+      name: validateRequired(form.name, t('profile.ownerName')),
+      hostelName: validateRequired(form.hostelName, t('profile.hostelName')),
       phone: validatePhone(form.phone, { required: true }),
     });
     setErrors(errs);
@@ -70,7 +73,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <AppLayout title="Profile">
+    <AppLayout title={t('profile.title')}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg items-start max-w-5xl">
         {/* Left column — identity */}
         <div className="space-y-lg">
@@ -83,90 +86,92 @@ export default function ProfilePage() {
             {!editing && (
               <button onClick={startEdit} className="text-xs font-semibold text-primary flex items-center gap-1 mt-3">
                 <span className="material-symbols-outlined" style={{ fontSize: 14 }}>edit</span>
-                Edit profile
+                {t('profile.edit')}
               </button>
             )}
           </div>
 
           {editing ? (
             <div className="bg-surface-card rounded-xl p-md custom-shadow space-y-3">
-              <Field label="Owner name" error={errors.name}>
+              <Field label={t('profile.ownerName')} error={errors.name}>
                 <input className={inputCls(errors.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               </Field>
-              <Field label="Hostel name" error={errors.hostelName}>
+              <Field label={t('profile.hostelName')} error={errors.hostelName}>
                 <input className={inputCls(errors.hostelName)} value={form.hostelName} onChange={(e) => setForm({ ...form, hostelName: e.target.value })} />
               </Field>
-              <Field label="Contact number" error={errors.phone}>
+              <Field label={t('profile.contactNumber')} error={errors.phone}>
                 <PhoneInput value={form.phone} error={errors.phone} onChange={(p) => setForm({ ...form, phone: p })} />
               </Field>
               <div className="flex gap-2 pt-1">
                 <button onClick={handleSave} disabled={saving} className="flex-1 py-2.5 bg-primary text-on-primary rounded-full font-label-md text-label-md disabled:opacity-60">
-                  {saving ? 'Saving…' : 'Save'}
+                  {saving ? t('common.saving') : t('common.save')}
                 </button>
-                <button onClick={() => setEditing(false)} className="flex-1 py-2.5 bg-surface-container rounded-full font-label-md text-label-md">Cancel</button>
+                <button onClick={() => setEditing(false)} className="flex-1 py-2.5 bg-surface-container rounded-full font-label-md text-label-md">{t('common.cancel')}</button>
               </div>
             </div>
           ) : (
             <div className="bg-surface-card rounded-xl custom-shadow overflow-hidden divide-y divide-border-subtle">
-              <InfoRow icon="person" label="Owner Name" value={ownerName || '—'} />
-              <InfoRow icon="apartment" label="Hostel Name" value={hostelName || '—'} />
-              <InfoRow icon="call" label="Contact Number" value={formatPhone(phone) || '—'} />
-              <InfoRow icon="mail" label="Email" value={email || '—'} />
+              <InfoRow icon="person" label={t('profile.ownerName')} value={ownerName || '—'} />
+              <InfoRow icon="apartment" label={t('profile.hostelName')} value={hostelName || '—'} />
+              <InfoRow icon="call" label={t('profile.contactNumber')} value={formatPhone(phone) || '—'} />
+              <InfoRow icon="mail" label={t('profile.email')} value={email || '—'} />
             </div>
           )}
         </div>
 
         {/* Right column — support + account */}
         <div className="space-y-lg">
+          <AppearanceSettings />
+
           <div>
-            <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-2">Support</p>
+            <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-2">{t('nav.support')}</p>
             <div className="bg-surface-card rounded-xl custom-shadow overflow-hidden divide-y divide-border-subtle">
-              <LinkRow icon="help" label="Get Help" onClick={() => navigate('/faqs')} />
-              <LinkRow icon="description" label="Terms of Service" external />
-              <LinkRow icon="shield" label="Privacy Policy" external />
+              <LinkRow icon="help" label={t('profile.getHelp')} onClick={() => navigate('/faqs')} />
+              <LinkRow icon="description" label={t('profile.terms')} external />
+              <LinkRow icon="shield" label={t('profile.privacy')} external />
             </div>
           </div>
 
           <div>
-            <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-2">Account</p>
+            <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-2">{t('profile.account')}</p>
 
-            {resetStatus === 'sent' && <p className="text-body-sm text-success-green bg-success-green/10 px-3 py-2 rounded-lg mb-2">Check your email — we sent a password reset link.</p>}
+            {resetStatus === 'sent' && <p className="text-body-sm text-success-green bg-success-green/10 px-3 py-2 rounded-lg mb-2">{t('profile.resetSent')}</p>}
             {resetStatus === 'error' && resetError && <p className="text-body-sm text-error bg-error-container/40 px-3 py-2 rounded-lg mb-2">{resetError}</p>}
 
             <div className="space-y-2">
               {!confirmingReset ? (
-                <button onClick={() => setConfirmingReset(true)} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3.5 text-left">
+                <button onClick={() => setConfirmingReset(true)} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3.5 text-start">
                   <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0">
                     <span className="material-symbols-outlined" style={{ fontSize: 18 }}>key</span>
                   </div>
-                  <span className="flex-1 text-body-sm font-semibold">Change Password</span>
-                  <span className="material-symbols-outlined text-outline-variant" style={{ fontSize: 18 }}>chevron_right</span>
+                  <span className="flex-1 text-body-sm font-semibold">{t('profile.changePassword')}</span>
+                  <span className="material-symbols-outlined text-outline-variant rtl-flip" style={{ fontSize: 18 }}>chevron_right</span>
                 </button>
               ) : (
                 <div className="bg-surface-card rounded-xl p-md custom-shadow space-y-2.5">
-                  <p className="text-body-sm">We'll email a password reset link to {email}.</p>
+                  <p className="text-body-sm">{t('profile.resetConfirm', { email })}</p>
                   <div className="flex gap-2">
                     <button onClick={handleChangePassword} disabled={resetting} className="flex-1 py-2.5 bg-primary text-on-primary rounded-full font-label-md text-label-md disabled:opacity-60">
-                      {resetting ? 'Sending…' : 'Send'}
+                      {resetting ? t('common.sending') : t('common.send')}
                     </button>
-                    <button onClick={() => setConfirmingReset(false)} className="flex-1 py-2.5 bg-surface-container rounded-full font-label-md text-label-md">Cancel</button>
+                    <button onClick={() => setConfirmingReset(false)} className="flex-1 py-2.5 bg-surface-container rounded-full font-label-md text-label-md">{t('common.cancel')}</button>
                   </div>
                 </div>
               )}
 
               {!confirmingSignOut ? (
-                <button onClick={() => setConfirmingSignOut(true)} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3.5 text-left">
+                <button onClick={() => setConfirmingSignOut(true)} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3.5 text-start">
                   <div className="w-10 h-10 rounded-full bg-error-container flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-error" style={{ fontSize: 18 }}>logout</span>
+                    <span className="material-symbols-outlined text-error rtl-flip" style={{ fontSize: 18 }}>logout</span>
                   </div>
-                  <span className="flex-1 text-body-sm font-semibold text-error">Log Out</span>
+                  <span className="flex-1 text-body-sm font-semibold text-error">{t('profile.logOut')}</span>
                 </button>
               ) : (
                 <div className="bg-surface-card rounded-xl p-md custom-shadow space-y-2.5">
-                  <p className="text-body-sm">You can log back in anytime with the same email and password.</p>
+                  <p className="text-body-sm">{t('profile.logOutConfirm')}</p>
                   <div className="flex gap-2">
-                    <button onClick={signOut} className="flex-1 py-2.5 bg-error text-on-error rounded-full font-label-md text-label-md">Yes, log out</button>
-                    <button onClick={() => setConfirmingSignOut(false)} className="flex-1 py-2.5 bg-surface-container rounded-full font-label-md text-label-md">Cancel</button>
+                    <button onClick={signOut} className="flex-1 py-2.5 bg-error text-on-error rounded-full font-label-md text-label-md">{t('profile.yesLogOut')}</button>
+                    <button onClick={() => setConfirmingSignOut(false)} className="flex-1 py-2.5 bg-surface-container rounded-full font-label-md text-label-md">{t('common.cancel')}</button>
                   </div>
                 </div>
               )}
@@ -194,13 +199,13 @@ function InfoRow({ icon, label, value }: { icon: string; label: string; value: s
 
 function LinkRow({ icon, label, onClick, external }: { icon: string; label: string; onClick?: () => void; external?: boolean }) {
   return (
-    <button onClick={onClick} className="w-full flex items-center gap-3.5 p-md text-left hover:bg-surface-container-low transition-colors">
+    <button onClick={onClick} className="w-full flex items-center gap-3.5 p-md text-start hover:bg-surface-container-low transition-colors">
       <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0">
         <span className="material-symbols-outlined" style={{ fontSize: 18 }}>{icon}</span>
       </div>
       <span className="flex-1 text-body-sm font-semibold">{label}</span>
       <span className="material-symbols-outlined text-outline-variant shrink-0" style={{ fontSize: 18 }}>
-        {external ? 'open_in_new' : 'chevron_right'}
+        {external ? 'open_in_new' : <span className="rtl-flip inline-block">chevron_right</span>}
       </span>
     </button>
   );

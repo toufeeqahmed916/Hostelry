@@ -19,12 +19,17 @@ export const signOut = async () => {
   await supabase.auth.signOut();
 };
 
-// Uses the same email_exists RPC as the Expo app (removal is planned in Phase 2).
-// Returns null on success, or a raw error message / 'not_found'.
+// Sends a reset link. Supabase answers the same way whether or not the email
+// has an account, so nobody can use this form to find out who our clients are.
+// Returns null on success, or a raw error message (network, rate limit...).
 export const sendPasswordReset = async (email: string): Promise<string | null> => {
-  const trimmed = email.trim();
-  const { data: exists, error: checkError } = await supabase.rpc('email_exists', { check_email: trimmed });
-  if (!checkError && !exists) return 'not_found';
-  const { error } = await supabase.auth.resetPasswordForEmail(trimmed);
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
   return error?.message ?? null;
+};
+
+// The person's chosen language, saved on their login so it follows them to
+// any phone or computer.
+export const saveLanguagePreference = async (language: 'en' | 'ur') => {
+  const { error } = await supabase.auth.updateUser({ data: { language } });
+  if (error) throw new Error(error.message);
 };

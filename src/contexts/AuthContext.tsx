@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { Session } from '@supabase/supabase-js';
 import * as auth from '../lib/auth';
-import { getHostelForUser } from '../lib/settings';
+import { getHostelForUser, getOrganizationLanguage } from '../lib/settings';
+import i18n, { currentLanguage, isLang, savedLanguage, setLanguage } from '../i18n';
 import { Hostel } from '../types';
 import { isOnboardingDone } from '../lib/settings';
 
@@ -14,6 +15,19 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: string | null }>;
 }
+
+// Language on login: the person's own choice (saved on their account) wins,
+// then a choice already made on this phone, then the organization default.
+const applyPreferredLanguage = async (session: Session, organizationId?: string | null) => {
+  const own = session.user.user_metadata?.language;
+  if (isLang(own)) {
+    if (own !== currentLanguage()) await setLanguage(own);
+    return;
+  }
+  if (savedLanguage()) return;
+  const orgLang = await getOrganizationLanguage(organizationId).catch(() => 'en' as const);
+  if (orgLang !== currentLanguage()) await setLanguage(orgLang);
+};
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
@@ -29,8 +43,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadHostel = async (userId: string) => {
-    const data = await getHostelForUser(userId);
+  const loadHostel = async (current: Session) => {
+    const data = await getHostelForUser(current.user.id);
+    applyPreferredLanguage(current, data?.organizationId).catch(() => undefined);
     if (data) {
       setHostel(data);
       if (data.status === 'active') {
@@ -65,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (current) stampOpenedNow();
       setSession(current);
-      if (current?.user?.id) await loadHostel(current.user.id);
+      if (current?.user?.id) await loadHostel(current);
       setLoading(false);
     })();
 
@@ -73,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(newSession);
       if (newSession?.user?.id) {
         stampOpenedNow();
-        await loadHostel(newSession.user.id);
+        await loadHostel(newSession);
       } else {
         setHostel(null);
       }
@@ -83,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshHostel = async () => {
-    if (session) await loadHostel(session.user.id);
+    if (session) await loadHostel(session);
   };
 
   const signOut = async () => {
@@ -93,7 +108,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const resetPassword = async (email: string): Promise<{ error: string | null }> => {
     const err = await auth.sendPasswordReset(email);
-    if (err === 'not_found') return { error: 'No account found with this email.' };
     return { error: err ? friendlyAuthError(err) : null };
   };
 
@@ -112,10 +126,9 @@ export const useAuth = (): AuthContextValue => {
 
 export const friendlyAuthError = (message: string): string => {
   const m = message.toLowerCase();
-  if (m.includes('invalid login credentials')) return 'Wrong email or password. Please try again.';
-  if (m.includes('email not confirmed')) return 'This account is not confirmed yet. Contact support.';
-  if (m.includes('network')) return 'No internet connection. Please check your network and try again.';
-  if (m.includes('security purposes') || m.includes('rate limit') || m.includes('too many'))
-    return 'Too many attempts. Please wait a bit and try again.';
-  return 'Something went wrong. Please try again.';
+  if (m.includes('invalid login credentials')) return i18n.t('auth.errors.wrongPassword');
+  if (m.includes('email not confirmed')) return i18n.t('auth.errors.notConfirmed');
+  if (m.includes('network') || m.includes('failed to fetch')) return i18n.t('errors.offline');
+  if (m.includes('security purposes') || m.includes('rate limit') || m.includes('too many')) return i18n.t('auth.errors.tooMany');
+  return i18n.t('errors.generic');
 };

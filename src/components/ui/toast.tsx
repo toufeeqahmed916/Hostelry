@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import i18n from '../../i18n';
 
 // ============================================================
 // Tiny toast system. Call `toast.success('Saved')` / `toast.error(...)`
@@ -42,12 +43,12 @@ export const friendlyError = (err: unknown): string => {
   const msg = err instanceof Error ? err.message : String(err ?? '');
   const m = msg.toLowerCase();
   if (!navigator.onLine || m.includes('failed to fetch') || m.includes('network') || m.includes('load failed'))
-    return 'No internet connection. Check your signal and try again.';
-  if (m.includes('duplicate key')) return 'This record already exists.';
-  if (m.includes('violates foreign key')) return 'This is still linked to other records, so it cannot be removed.';
-  if (m.includes('permission denied') || m.includes('row-level security')) return 'You do not have permission to do this.';
-  if (m.includes('jwt') || m.includes('not authenticated')) return 'Your session has ended. Please sign in again.';
-  return 'Something went wrong. Please try again.';
+    return i18n.t('errors.offline');
+  if (m.includes('duplicate key')) return i18n.t('errors.duplicate');
+  if (m.includes('violates foreign key')) return i18n.t('errors.linked');
+  if (m.includes('permission denied') || m.includes('row-level security')) return i18n.t('errors.permission');
+  if (m.includes('jwt') || m.includes('not authenticated')) return i18n.t('errors.sessionEnded');
+  return i18n.t('errors.generic');
 };
 
 const toneClass: Record<Tone, string> = {
@@ -79,7 +80,7 @@ export function Toaster() {
         >
           <span className="material-symbols-outlined" style={{ fontSize: 20 }}>{toneIcon[t.tone]}</span>
           <span className="flex-1">{t.message}</span>
-          <button onClick={() => dismiss(t.id)} aria-label="Dismiss" className="opacity-70 hover:opacity-100">
+          <button onClick={() => dismiss(t.id)} aria-label={i18n.t('common.dismiss')} className="opacity-70 hover:opacity-100">
             <span className="material-symbols-outlined" style={{ fontSize: 18 }}>close</span>
           </button>
         </div>

@@ -1,0 +1,36 @@
+-- ============================================================
+-- 9999 — Clean-up to run ONLY after the Expo app is retired
+-- ------------------------------------------------------------
+-- DO NOT RUN THIS YET. Everything below is commented out on purpose.
+-- The live Expo app may still read these columns/rows.
+--
+-- When the owner confirms the Expo app is no longer used by anyone:
+--   1. Take a backup: Supabase Dashboard -> Database -> Backups.
+--   2. Remove the "--" in front of the statements you want.
+--   3. Run in the SQL editor.
+-- ============================================================
+
+-- ---------- Old PIN lock (both apps now use email + password) ----------
+-- alter table public.hostels drop column if exists pin_hash;
+-- alter table public.hostels drop column if exists pin_enabled;
+-- alter table public.hostels drop column if exists recovery_code_hash;
+-- alter table public.hostels drop column if exists onboarded;
+
+-- PIN, recovery-code and biometric values the Expo app kept in app_settings.
+-- Check what exists first:
+--   select key, count(*) from public.app_settings group by key order by key;
+-- Then delete only the PIN-related keys you see, for example:
+-- delete from public.app_settings where key in ('pinHash', 'pin_hash', 'recoveryCodeHash', 'biometricEnabled');
+
+-- ---------- Legacy access rule ----------
+-- Once every user logs in through organization membership, the old
+-- "auth.uid() = hostel_id" policies can go (members policies from 0001 stay):
+-- drop policy if exists "owner full access to own rooms" on public.rooms;
+-- drop policy if exists "owner full access to own students" on public.students;
+-- drop policy if exists "owner full access to own payments" on public.payments;
+-- drop policy if exists "owner full access to own expenses" on public.expenses;
+-- drop policy if exists "owner full access to own staff" on public.staff;
+-- drop policy if exists "owner full access to own salary_payments" on public.salary_payments;
+-- drop policy if exists "owner full access to own guests" on public.guests;
+-- drop policy if exists "owner full access to own staff_advances" on public.staff_advances;
+-- drop policy if exists "owner full access to own app_settings" on public.app_settings;

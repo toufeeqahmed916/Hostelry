@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import Modal from './ui/Modal';
 import { Field, inputClass } from './ui/Field';
 import { MoneyInput } from './ui/inputs';
@@ -19,6 +20,7 @@ interface Props {
 // remainder automatically rolls into next month's due amount (see
 // rollForwardAndCreatePayment). Matches the mobile app's payment flow.
 export default function PartialPaymentModal({ open, onClose, studentName, amount, carriedAmount, onSubmit, submitting }: Props) {
+  const { t } = useTranslation();
   const [collected, setCollected] = useState(amount);
   const [promiseDate, setPromiseDate] = useState('');
 
@@ -28,21 +30,21 @@ export default function PartialPaymentModal({ open, onClose, studentName, amount
 
   const isPartial = collected < amount;
   // Whole rupees only; the box already stops amounts above what is due.
-  const error = collected > 0 ? validateAmount(collected, { label: 'Amount' }) : null;
+  const error = collected > 0 ? validateAmount(collected, { label: t('common.amount') }) : null;
 
   return (
-    <Modal open={open} onClose={onClose} title={`Record payment — ${studentName}`}>
+    <Modal open={open} onClose={onClose} title={t('payment.recordTitle', { name: studentName })}>
       <div className="mb-4 bg-surface-container-low rounded-xl p-3">
         <div className="flex justify-between text-body-sm">
-          <span className="text-on-surface-variant">Amount due</span>
+          <span className="text-on-surface-variant">{t('payment.amountDue')}</span>
           <span className="font-bold">{formatPKR(amount)}</span>
         </div>
         {carriedAmount > 0 && (
-          <p className="text-xs text-pending-amber mt-1">Includes {formatPKR(carriedAmount)} carried over from a previous month</p>
+          <p className="text-xs text-pending-amber mt-1">{t('payment.includesCarried', { amount: formatPKR(carriedAmount) })}</p>
         )}
       </div>
 
-      <Field label="Amount collected now (Rs)" error={error}>
+      <Field label={t('payment.collectedNow')} error={error}>
         <MoneyInput
           max={amount}
           value={collected}
@@ -54,9 +56,9 @@ export default function PartialPaymentModal({ open, onClose, studentName, amount
       {isPartial && (
         <>
           <p className="text-xs text-error mb-3">
-            {formatPKR(amount - collected)} will remain unpaid and roll into next month's due amount.
+            {t('payment.remainderRolls', { amount: formatPKR(amount - collected) })}
           </p>
-          <Field label="Promise to pay by (optional)">
+          <Field label={t('payment.promiseDate')}>
             <input type="date" min={todayISO()} className={inputClass} value={promiseDate} onChange={(e) => setPromiseDate(e.target.value)} />
           </Field>
         </>
@@ -67,7 +69,7 @@ export default function PartialPaymentModal({ open, onClose, studentName, amount
         disabled={submitting || collected <= 0 || !!error}
         className="w-full py-3 bg-primary text-on-primary rounded-full font-label-md text-label-md disabled:opacity-50 mt-1"
       >
-        {submitting ? 'Saving…' : isPartial ? 'Save Partial Payment' : 'Mark Fully Paid'}
+        {submitting ? t('common.saving') : isPartial ? t('payment.savePartial') : t('payment.markFullyPaid')}
       </button>
     </Modal>
   );

@@ -1,5 +1,8 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { SkeletonList } from '../../components/ui/Skeleton';
+import { valueLabel } from '../../i18n/labels';
 import AppLayout from '../../components/layout/AppLayout';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
@@ -14,6 +17,7 @@ import { formatPKR, getInitials } from '../../utils/format';
 export default function RoomDetailPage() {
   const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { hostel } = useAuth();
   const hostelId = hostel!.id;
   const qc = useQueryClient();
@@ -30,23 +34,23 @@ export default function RoomDetailPage() {
   const deleteMut = useMutation({
     mutationFn: () => deleteRoom(roomId!),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['rooms', hostelId] }); navigate('/rooms'); },
-    meta: { successMessage: 'Room deleted' },
+    meta: { successMessage: t('rooms.deleted') },
   });
 
   if (roomsQ.isLoading) {
     return (
-      <AppLayout title="Room Detail">
-        <p className="text-body-sm text-on-surface-variant">Loading…</p>
+      <AppLayout title={t('rooms.detail')}>
+        <SkeletonList rows={3} />
       </AppLayout>
     );
   }
 
   if (!room) {
     return (
-      <AppLayout title="Room Detail">
+      <AppLayout title={t('rooms.detail')}>
         <div className="bg-surface-card rounded-xl p-lg text-center custom-shadow">
-          <p className="text-body-sm text-on-surface-variant">This room doesn't exist (it may have been deleted).</p>
-          <button onClick={() => navigate('/rooms')} className="mt-3 px-5 py-2 bg-primary text-on-primary rounded-full text-body-sm font-semibold">Back to Rooms</button>
+          <p className="text-body-sm text-on-surface-variant">{t('rooms.notFound')}</p>
+          <button onClick={() => navigate('/rooms')} className="mt-3 px-5 py-2 bg-primary text-on-primary rounded-full text-body-sm font-semibold">{t('rooms.backToList')}</button>
         </div>
       </AppLayout>
     );
@@ -63,28 +67,26 @@ export default function RoomDetailPage() {
 
   const handleDelete = async () => {
     if (totalOccupied > 0) {
-      toast.error(
-        `This room still has ${totalOccupied} active occupant${totalOccupied > 1 ? 's' : ''} (${occupants.length} student${occupants.length !== 1 ? 's' : ''}, ${guestOccupants.length} guest${guestOccupants.length !== 1 ? 's' : ''}). Check them out or move them to another room before deleting.`
-      );
+      toast.error(t('rooms.stillOccupied', { room: room.name, count: totalOccupied }));
       return;
     }
-    if (await confirm({ title: `Delete ${room.name}?`, message: 'This cannot be undone.', danger: true })) deleteMut.mutate();
+    if (await confirm({ title: t('rooms.deleteTitle', { room: room.name }), message: t('rooms.cannotUndo'), danger: true })) deleteMut.mutate();
   };
 
   const goAddStudent = () => navigate('/students', { state: { openAddForRoom: room.id } });
   const goAddGuest = () => navigate('/guests', { state: { openAddForRoom: room.id } });
 
   return (
-    <AppLayout title="Room Detail">
+    <AppLayout title={t('rooms.detail')}>
       <div className="flex items-center gap-3">
-        <button onClick={() => navigate('/rooms')} className="p-2 rounded-full hover:bg-surface-container">
-          <span className="material-symbols-outlined">arrow_back</span>
+        <button onClick={() => navigate('/rooms')} aria-label={t('common.back')} className="p-2 rounded-full hover:bg-surface-container">
+          <span className="material-symbols-outlined rtl-flip">arrow_back</span>
         </button>
-        <h1 className="font-headline-md text-headline-md flex-1">Room Detail</h1>
-        <button onClick={() => navigate('/rooms')} className="p-2 rounded-full hover:bg-surface-container" title="Edit (from Rooms list)">
+        <h1 className="font-headline-md text-headline-md flex-1">{t('rooms.detail')}</h1>
+        <button onClick={() => navigate('/rooms')} className="p-2 rounded-full hover:bg-surface-container" title={t('rooms.editFromList')} aria-label={t('rooms.editFromList')}>
           <span className="material-symbols-outlined" style={{ fontSize: 20 }}>edit</span>
         </button>
-        <button onClick={handleDelete} className="p-2 rounded-full hover:bg-surface-container" title="Delete room">
+        <button onClick={handleDelete} className="p-2 rounded-full hover:bg-surface-container" title={t('rooms.deleteRoom')} aria-label={t('rooms.deleteRoom')}>
           <span className="material-symbols-outlined text-error" style={{ fontSize: 20 }}>delete</span>
         </button>
       </div>
@@ -94,30 +96,30 @@ export default function RoomDetailPage() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="font-headline-md text-headline-md">{room.name}</h2>
-            <p className="text-body-sm text-on-surface-variant">{room.type} · Floor {room.floor}</p>
+            <p className="text-body-sm text-on-surface-variant">{valueLabel('roomType', room.type)} · {t('rooms.floorN', { floor: room.floor })}</p>
           </div>
           <span className={`px-3 py-1.5 rounded-full text-xs font-bold ${vacantBeds > 0 ? 'bg-success-green/10 text-success-green' : 'bg-error-container text-on-error-container'}`}>
-            {vacantBeds} vacant
+            {t('rooms.vacantCount', { count: vacantBeds })}
           </span>
         </div>
         <div className="grid grid-cols-4 gap-2">
-          <StatChip label="Total" value={room.beds} bg="#f7f3f2" color="#000000" />
-          <StatChip label="Students" value={occupants.length} bg="#f0fdf4" color="#166534" />
-          <StatChip label="Guests" value={guestOccupants.length} bg="#ecfeff" color="#0891b2" />
-          <StatChip label="Vacant" value={vacantBeds} bg="#f7f3f2" color="#000000" />
+          <StatChip label={t('common.total')} value={room.beds} bg="rgb(var(--c-surface-container))" color="rgb(var(--c-primary))" />
+          <StatChip label={t('nav.tenants')} value={occupants.length} bg="rgb(var(--c-tint-green))" color="rgb(var(--c-ink-green))" />
+          <StatChip label={t('nav.guests')} value={guestOccupants.length} bg="rgb(var(--c-tint-cyan))" color="rgb(var(--c-accent-cyan))" />
+          <StatChip label={t('rooms.empty')} value={vacantBeds} bg="rgb(var(--c-surface-container))" color="rgb(var(--c-primary))" />
         </div>
       </div>
 
       {/* Legend */}
       <div className="flex gap-4 px-1">
-        <LegendDot color="#000000" label="Student" />
-        <LegendDot color="#0891b2" label="Guest" />
-        <LegendDot color="#f1edec" label="Empty" outline />
+        <LegendDot color="rgb(var(--c-primary))" label={t('rooms.tenant')} />
+        <LegendDot color="rgb(var(--c-accent-cyan))" label={t('rooms.guest')} />
+        <LegendDot color="rgb(var(--c-surface-container))" label={t('rooms.empty')} outline />
       </div>
 
       {/* Bed layout */}
       <div>
-        <h3 className="font-headline-sm text-headline-sm mb-3">Bed Layout</h3>
+        <h3 className="font-headline-sm text-headline-sm mb-3">{t('rooms.bedLayout')}</h3>
         <div className="grid grid-cols-3 gap-2">
           {allBeds.map((b) => {
             const isEmpty = !b.student && !b.guest;
@@ -131,19 +133,19 @@ export default function RoomDetailPage() {
                   else goAddStudent();
                 }}
                 className="rounded-xl p-3 flex flex-col items-center text-center"
-                style={{ backgroundColor: b.guest ? '#0891b2' : b.student ? '#000000' : '#f1edec' }}
+                style={{ backgroundColor: b.guest ? 'rgb(var(--c-accent-cyan))' : b.student ? 'rgb(var(--c-primary))' : 'rgb(var(--c-surface-container))' }}
               >
-                <span className="material-symbols-outlined" style={{ fontSize: 20, color: isEmpty ? '#9ca3af' : '#fff' }}>bed</span>
-                <span className="text-xs font-bold mt-1" style={{ color: isEmpty ? '#9ca3af' : '#fff' }}>{b.label}</span>
-                <span className="text-[10px] mt-0.5 truncate w-full" style={{ color: isEmpty ? '#9ca3af' : 'rgba(255,255,255,0.85)' }}>
-                  {b.student ? b.student.name.split(' ')[0] : b.guest ? b.guest.name.split(' ')[0] : 'Empty'}
+                <span className="material-symbols-outlined" style={{ fontSize: 20, color: isEmpty ? 'rgb(var(--c-muted))' : 'rgb(var(--c-on-primary))' }}>bed</span>
+                <span className="text-xs font-bold mt-1" style={{ color: isEmpty ? 'rgb(var(--c-muted))' : 'rgb(var(--c-on-primary))' }}>{b.label}</span>
+                <span className="text-[10px] mt-0.5 truncate w-full" style={{ color: isEmpty ? 'rgb(var(--c-muted))' : 'rgb(var(--c-on-primary) / 0.85)' }}>
+                  {b.student ? b.student.name.split(' ')[0] : b.guest ? b.guest.name.split(' ')[0] : t('rooms.empty')}
                 </span>
                 {b.guest && daysLeft !== null && (
-                  <span className="mt-1 px-1.5 py-0.5 rounded bg-white/20 text-[8px] font-bold text-white">
-                    {daysLeft < 0 ? 'OVERDUE' : daysLeft === 0 ? 'LAST DAY' : `${daysLeft}d left`}
+                  <span className="mt-1 px-1.5 py-0.5 rounded bg-on-primary/20 text-[8px] font-bold text-on-primary">
+                    {daysLeft < 0 ? t('guests.overdueShort') : daysLeft === 0 ? t('guests.lastDay') : t('guests.daysLeftShort', { count: daysLeft })}
                   </span>
                 )}
-                {isEmpty && <span className="text-[9px] text-outline-variant mt-1">Tap to add</span>}
+                {isEmpty && <span className="text-[9px] text-outline-variant mt-1">{t('rooms.tapToAdd')}</span>}
               </button>
             );
           })}
@@ -152,19 +154,19 @@ export default function RoomDetailPage() {
 
       {/* Students */}
       <div>
-        <h3 className="font-headline-sm text-headline-sm mb-3">Students</h3>
+        <h3 className="font-headline-sm text-headline-sm mb-3">{t('nav.tenants')}</h3>
         {occupants.length === 0 ? (
-          <p className="text-body-sm text-on-surface-variant">No students in this room.</p>
+          <p className="text-body-sm text-on-surface-variant">{t('rooms.noTenants')}</p>
         ) : (
           <div className="space-y-2">
             {occupants.map((s) => (
-              <button key={s.id} onClick={() => navigate('/students')} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3 text-left">
+              <button key={s.id} onClick={() => navigate(`/students/${s.id}`)} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3 text-start">
                 <div className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-sm shrink-0">{getInitials(s.name)}</div>
                 <div className="flex-1 min-w-0">
                   <p className="text-body-sm font-bold truncate">{s.name}</p>
-                  <p className="text-xs text-on-surface-variant">{s.bed} · {formatPKR(s.rent)}/mo</p>
+                  <p className="text-xs text-on-surface-variant">{s.bed} · {t('tenants.perMonth', { amount: formatPKR(s.rent) })}</p>
                 </div>
-                <span className="material-symbols-outlined text-outline-variant" style={{ fontSize: 18 }}>chevron_right</span>
+                <span className="material-symbols-outlined text-outline-variant rtl-flip" style={{ fontSize: 18 }}>chevron_right</span>
               </button>
             ))}
           </div>
@@ -174,22 +176,22 @@ export default function RoomDetailPage() {
       {/* Guests */}
       {guestOccupants.length > 0 && (
         <div>
-          <h3 className="font-headline-sm text-headline-sm mb-3">Guests</h3>
+          <h3 className="font-headline-sm text-headline-sm mb-3">{t('nav.guests')}</h3>
           <div className="space-y-2">
             {guestOccupants.map((g) => {
               const daysLeft = getDaysRemaining(g.checkOutDate);
               const overdue = daysLeft < 0;
               return (
-                <button key={g.id} onClick={() => navigate('/guests')} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3 text-left">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm text-white shrink-0" style={{ backgroundColor: '#0891b2' }}>{getInitials(g.name)}</div>
+                <button key={g.id} onClick={() => navigate(`/guests/${g.id}`)} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3 text-start">
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm text-on-primary shrink-0" style={{ backgroundColor: 'rgb(var(--c-accent-cyan))' }}>{getInitials(g.name)}</div>
                   <div className="flex-1 min-w-0">
                     <p className="text-body-sm font-bold truncate">{g.name}</p>
-                    <p className="text-xs text-on-surface-variant">{g.bed} · {g.days} day{g.days > 1 ? 's' : ''} stay</p>
+                    <p className="text-xs text-on-surface-variant">{g.bed} · {t('finance.dayStay', { count: g.days })}</p>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="text-end shrink-0">
                     <p className="text-body-sm font-bold">{formatPKR(g.totalAmount)}</p>
-                    <span className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold ${overdue ? 'bg-error-container text-on-error-container' : 'bg-[#ecfeff] text-[#0891b2]'}`}>
-                      {overdue ? `${Math.abs(daysLeft)}d overdue` : daysLeft === 0 ? 'Last day' : `${daysLeft}d left`}
+                    <span className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold ${overdue ? 'bg-error-container text-on-error-container' : 'bg-tint-cyan text-accent-cyan'}`}>
+                      {overdue ? t('guests.daysOverdueShort', { count: Math.abs(daysLeft) }) : daysLeft === 0 ? t('guests.lastDay') : t('guests.daysLeftShort', { count: daysLeft })}
                     </span>
                   </div>
                 </button>
@@ -203,11 +205,11 @@ export default function RoomDetailPage() {
       <div className="flex gap-3">
         <button onClick={goAddStudent} className="flex-1 py-3.5 bg-primary text-on-primary rounded-2xl font-label-md text-label-md flex items-center justify-center gap-2">
           <span className="material-symbols-outlined" style={{ fontSize: 18 }}>person_add</span>
-          Add Student
+          {t('dashboard.addTenant')}
         </button>
-        <button onClick={goAddGuest} className="flex-1 py-3.5 rounded-2xl font-label-md text-label-md flex items-center justify-center gap-2 text-white" style={{ backgroundColor: '#0891b2' }}>
+        <button onClick={goAddGuest} className="flex-1 py-3.5 rounded-2xl font-label-md text-label-md flex items-center justify-center gap-2 text-on-primary" style={{ backgroundColor: 'rgb(var(--c-accent-cyan))' }}>
           <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
-          Add Guest
+          {t('guests.add')}
         </button>
       </div>
     </AppLayout>
@@ -217,7 +219,7 @@ export default function RoomDetailPage() {
 function StatChip({ label, value, bg, color }: { label: string; value: number; bg: string; color: string }) {
   return (
     <div className="rounded-lg p-2 text-center" style={{ backgroundColor: bg }}>
-      <p className="text-[8px] font-semibold tracking-wide mb-0.5" style={{ color }}>{label.toUpperCase()}</p>
+      <p className="text-[10px] font-semibold tracking-wide mb-0.5" style={{ color }}>{label}</p>
       <p className="text-base font-bold" style={{ color }}>{value}</p>
     </div>
   );
@@ -226,7 +228,7 @@ function StatChip({ label, value, bg, color }: { label: string; value: number; b
 function LegendDot({ color, label, outline }: { color: string; label: string; outline?: boolean }) {
   return (
     <div className="flex items-center gap-1.5">
-      <span className="w-3 h-3 rounded" style={{ backgroundColor: color, border: outline ? '1px solid #c4c7c7' : 'none' }} />
+      <span className="w-3 h-3 rounded" style={{ backgroundColor: color, border: outline ? '1px solid rgb(var(--c-outline-variant))' : 'none' }} />
       <span className="text-xs text-on-surface-variant">{label}</span>
     </div>
   );

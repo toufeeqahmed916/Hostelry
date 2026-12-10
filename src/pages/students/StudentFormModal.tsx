@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import Modal from '../../components/ui/Modal';
 import { Field, inputCls } from '../../components/ui/Field';
 import { CnicInput, MoneyInput, PhoneInput } from '../../components/ui/inputs';
@@ -51,6 +52,7 @@ interface Props {
 }
 
 export default function StudentFormModal({ open, onClose, editing, initialRoomId, rooms, students, guests, submitting, onSubmit }: Props) {
+  const { t } = useTranslation();
   const [form, setForm] = useState<FormState>(emptyForm());
   const [errors, setErrors] = useState<FormErrors>({});
 
@@ -71,12 +73,12 @@ export default function StudentFormModal({ open, onClose, editing, initialRoomId
 
   const submit = () => {
     const errs: FormErrors = collectErrors({
-      name: validateRequired(form.name, 'Full name'),
+      name: validateRequired(form.name, t('tenants.fullName')),
       cnic: validateCnic(form.cnic),
       phone: validatePhone(form.phone),
-      joinDate: validatePastDate(form.joinDate, { label: 'Join date' }),
-      rent: validateAmount(form.rent, { label: 'Monthly rent' }),
-      placement: !form.roomId ? 'Choose a room' : !form.bed ? 'Choose a bed' : null,
+      joinDate: validatePastDate(form.joinDate, { label: t('tenants.joinDate') }),
+      rent: validateAmount(form.rent, { label: t('tenants.monthlyRent') }),
+      placement: !form.roomId ? t('tenants.chooseRoom') : !form.bed ? t('tenants.chooseBed') : null,
     });
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
@@ -90,28 +92,28 @@ export default function StudentFormModal({ open, onClose, editing, initialRoomId
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={editing ? 'Edit student' : 'Add New Student'}>
+    <Modal open={open} onClose={onClose} title={editing ? t('tenants.editTitle') : t('tenants.addTitle')}>
       <form noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <Field label="Full name" error={errors.name}>
-          <input className={inputCls(errors.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Enter student's name" />
+        <Field label={t('tenants.fullName')} error={errors.name}>
+          <input className={inputCls(errors.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('tenants.namePlaceholder')} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="CNIC (optional)" error={errors.cnic}>
+          <Field label={t('tenants.cnicOptional')} error={errors.cnic}>
             <CnicInput value={form.cnic} error={errors.cnic} onChange={(cnic) => setForm({ ...form, cnic })} />
           </Field>
-          <Field label="Phone (optional)" error={errors.phone}>
+          <Field label={t('welcome.phoneOptional')} error={errors.phone}>
             <PhoneInput value={form.phone} error={errors.phone} onChange={(phone) => setForm({ ...form, phone })} />
           </Field>
         </div>
-        <Field label="Join date" error={errors.joinDate} hint="Rent will be due on this day each month.">
+        <Field label={t('tenants.joinDate')} error={errors.joinDate} hint={t('tenants.joinDateHint')}>
           <input type="date" max={todayISO()} className={inputCls(errors.joinDate)} value={form.joinDate} onChange={(e) => setForm({ ...form, joinDate: e.target.value })} />
         </Field>
 
-        <p className="font-label-md text-label-md text-on-surface-variant uppercase mb-2">Placement details</p>
+        <p className="font-label-md text-label-md text-on-surface-variant uppercase mb-2">{t('tenants.placement')}</p>
 
         <div className="mb-3">
-          <label className="block font-label-md text-label-md text-on-surface-variant mb-1.5">Select room</label>
-          {rooms.length === 0 && <p className="text-body-sm text-on-surface-variant">Add a room first.</p>}
+          <label className="block font-label-md text-label-md text-on-surface-variant mb-1.5">{t('tenants.selectRoom')}</label>
+          {rooms.length === 0 && <p className="text-body-sm text-on-surface-variant">{t('tenants.addRoomFirst')}</p>}
           <div className="flex flex-wrap gap-2">
             {rooms.map((r) => (
               <button key={r.id} type="button" onClick={() => setForm((f) => ({ ...f, roomId: r.id, bed: '' }))} className={chip(form.roomId === r.id)}>
@@ -123,9 +125,9 @@ export default function StudentFormModal({ open, onClose, editing, initialRoomId
 
         {selectedRoom && (
           <div className="mb-3">
-            <label className="block font-label-md text-label-md text-on-surface-variant mb-1.5">Select bed</label>
+            <label className="block font-label-md text-label-md text-on-surface-variant mb-1.5">{t('tenants.selectBed')}</label>
             {availableBeds.length === 0 ? (
-              <p className="text-body-sm text-error">This room is fully occupied — pick another room or free up a bed.</p>
+              <p className="text-body-sm text-error">{t('tenants.roomFull')}</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {availableBeds.map((bed) => (
@@ -139,7 +141,7 @@ export default function StudentFormModal({ open, onClose, editing, initialRoomId
         )}
         {errors.placement && <p role="alert" className="text-xs text-error -mt-1 mb-3">{errors.placement}</p>}
 
-        <Field label="Monthly rent (Rs)" error={errors.rent}>
+        <Field label={t('tenants.monthlyRentRs')} error={errors.rent}>
           <MoneyInput value={form.rent} error={errors.rent} onChange={(rent) => setForm({ ...form, rent })} />
         </Field>
 
@@ -148,7 +150,7 @@ export default function StudentFormModal({ open, onClose, editing, initialRoomId
           disabled={submitting}
           className="w-full py-3.5 bg-primary text-on-primary rounded-full font-body-lg text-body-lg font-bold disabled:opacity-50 mt-2"
         >
-          {submitting ? 'Saving…' : editing ? 'Save changes' : 'Add Student'}
+          {submitting ? t('common.saving') : editing ? t('common.saveChanges') : t('dashboard.addTenant')}
         </button>
       </form>
     </Modal>

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import HostelryLogo from './components/brand/HostelryLogo';
 import { useAuth } from './contexts/AuthContext';
 import Login from './pages/auth/Login';
 import Pending from './pages/auth/Pending';
@@ -26,7 +27,7 @@ const FAQsPage = lazy(() => import('./pages/FAQsPage'));
 function FullScreenLoader() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
-      <p className="font-headline-sm text-headline-sm text-on-surface-variant animate-pulse">Loading…</p>
+      <HostelryLogo className="w-16 h-16 text-on-surface-variant animate-pulse" />
     </div>
   );
 }

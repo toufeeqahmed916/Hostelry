@@ -1,8 +1,8 @@
 import { supabase } from './supabase';
-import { throwIfError, todayISO } from './errors';
+import { isMissingInDatabase, throwIfError, todayISO } from './errors';
 import { getAllStudents } from './tenants';
 import { applyCollection, newMonthAmount } from '../domain/payments';
-import { dueMonthsSinceJoining, isDueYet } from '../domain/rentCycle';
+import { dueMonthsSinceJoining } from '../domain/rentCycle';
 import type { Payment } from '../types';
 
 const mapPayment = (p: any): Payment => ({
@@ -140,11 +140,32 @@ export const syncCurrentMonthRentIfUnpaid = async (hostelId: string, studentId: 
 };
 
 // ---------- Monthly rent row generation ----------
-// Runs in the browser for now; Phase 2 moves this into a daily pg_cron job.
+// The database creates rent rows every night at 00:30 PKT (migrations 0003/0004).
+// The app only asks for it right after a tenant is added or changed, plus one
+// safety check per device per day.
 
-// Creates every missing rent row from each active tenant's joining month
-// up to now. Safe to call repeatedly: existing rows are never overwritten.
-export const backfillHistoricalPayments = async (hostelId: string): Promise<void> => {
+// Ask the database to create any missing rent rows for this hostel now.
+// If migration 0003 isn't installed yet, does the same work in the browser.
+export const refreshRentRows = async (hostelId: string): Promise<void> => {
+  const { error } = await supabase.rpc('generate_my_rent_rows', { p_hostel_id: hostelId });
+  if (!error) return;
+  if (isMissingInDatabase(error)) return backfillHistoricalPayments(hostelId);
+  throwIfError(error);
+};
+
+// Page-load safety net: at most once a day per device. Returns true if it ran.
+export const refreshRentRowsDaily = async (hostelId: string): Promise<boolean> => {
+  const key = `hostelry_rent_checked_${hostelId}`;
+  const today = todayISO();
+  if (localStorage.getItem(key) === today) return false;
+  await refreshRentRows(hostelId);
+  localStorage.setItem(key, today);
+  return true;
+};
+
+// Browser version of the database job (fallback only). Creates every missing
+// rent row from each active tenant's joining month up to now. Safe to repeat.
+const backfillHistoricalPayments = async (hostelId: string): Promise<void> => {
   const students = (await getAllStudents(hostelId)).filter((s) => s.active);
   await Promise.all(
     students.map(async (student) => {
@@ -156,16 +177,3 @@ export const backfillHistoricalPayments = async (hostelId: string): Promise<void
   );
 };
 
-export const ensureCurrentMonthPayments = async (hostelId: string): Promise<void> => {
-  const today = new Date();
-  const month = today.getMonth() + 1;
-  const year = today.getFullYear();
-  const students = (await getAllStudents(hostelId)).filter((s) => s.active);
-  await Promise.all(
-    students.map(async (student) => {
-      if (!isDueYet(student.joinDate, month, year, today)) return;
-      const existing = await getPaymentForMonth(hostelId, student.id, month, year);
-      if (!existing) await rollForwardAndCreatePayment(hostelId, student.id, month, year, student.rent);
-    })
-  );
-};

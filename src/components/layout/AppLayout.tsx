@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import Sidebar from './Sidebar';
-import Topbar from './Topbar';
+import Topbar, { SearchBox } from './Topbar';
+import { useTranslation } from 'react-i18next';
 import MobileNav from './MobileNav';
 
 export default function AppLayout({
@@ -18,12 +19,20 @@ export default function AppLayout({
   searchPlaceholder?: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="min-h-screen bg-background text-on-background">
       <Sidebar />
-      <main className="md:ml-64 min-h-screen">
+      <main className="md:ms-64 min-h-screen">
         <Topbar title={title} actions={actions} search={search} onSearchChange={onSearchChange} searchPlaceholder={searchPlaceholder} />
-        <div className="mt-16 p-md md:p-lg space-y-lg max-w-7xl mx-auto pb-28 md:pb-lg">{children}</div>
+        <div className="mt-16 p-md md:p-lg space-y-lg max-w-7xl mx-auto pb-28 md:pb-lg">
+          {onSearchChange && (
+            <div className="md:hidden">
+              <SearchBox value={search ?? ''} onChange={onSearchChange} placeholder={searchPlaceholder ?? t('common.search')} />
+            </div>
+          )}
+          {children}
+        </div>
       </main>
       <MobileNav />
     </div>

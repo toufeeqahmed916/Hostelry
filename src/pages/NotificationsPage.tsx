@@ -1,5 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import EmptyState from '../components/ui/EmptyState';
+import { SkeletonList } from '../components/ui/Skeleton';
+import { valueLabel } from '../i18n/labels';
 import AppLayout from '../components/layout/AppLayout';
 import { useAuth } from '../contexts/AuthContext';
 import { getAllGuests } from '../lib/guests';
@@ -13,6 +17,7 @@ import { isDueYet } from '../domain/rentCycle';
 
 export default function NotificationsPage() {
   const { hostel } = useAuth();
+  const { t } = useTranslation();
   const hostelId = hostel!.id;
   const navigate = useNavigate();
   const { month, year } = getCurrentPeriod();
@@ -45,37 +50,31 @@ export default function NotificationsPage() {
   const totalAlerts = unpaidStudents.length + unpaidStaff.length + guestAlerts.length;
 
   return (
-    <AppLayout title="Notifications">
+    <AppLayout title={t('nav.notifications')}>
       <div className="flex items-center gap-3">
-        <button onClick={() => navigate(-1)} className="p-2 rounded-full hover:bg-surface-container">
-          <span className="material-symbols-outlined">arrow_back</span>
+        <button onClick={() => navigate(-1)} aria-label={t('common.back')} className="p-2 rounded-full hover:bg-surface-container">
+          <span className="material-symbols-outlined rtl-flip">arrow_back</span>
         </button>
-        <h1 className="font-headline-md text-headline-md">Notifications</h1>
+        <h1 className="font-headline-md text-headline-md">{t('nav.notifications')}</h1>
       </div>
 
-      {isLoading && <p className="text-body-sm text-on-surface-variant">Loading…</p>}
+      {isLoading && <SkeletonList rows={4} />}
 
       {!isLoading && totalAlerts === 0 && (
-        <div className="flex flex-col items-center py-16 text-center">
-          <div className="w-16 h-16 rounded-full bg-[#f0fdf4] flex items-center justify-center mb-3">
-            <span className="material-symbols-outlined" style={{ color: '#16a34a', fontSize: 28 }}>check_circle</span>
-          </div>
-          <p className="text-body-lg font-semibold">All Clear!</p>
-          <p className="text-body-sm text-on-surface-variant mt-1">No pending rent, salaries, or guest checkouts right now.</p>
-        </div>
+        <EmptyState icon="check_circle" title={t('notifications.allClear')} message={t('notifications.allClearMessage')} />
       )}
 
       {guestAlerts.length > 0 && (
-        <Section title="Guest Checkouts" color="#0891b2">
+        <Section title={t('notifications.guestCheckouts')} color="rgb(var(--c-accent-cyan))">
           {guestAlerts.map(({ guest, daysLeft }) => (
             <Row
               key={guest.id}
               onClick={() => navigate(`/guests/${guest.id}`)}
               icon="bed"
-              iconBg="#ecfeff"
-              iconColor="#0891b2"
+              iconBg="rgb(var(--c-tint-cyan))"
+              iconColor="rgb(var(--c-accent-cyan))"
               title={guest.name}
-              subtitle={daysLeft < 0 ? `Overdue by ${Math.abs(daysLeft)} day${Math.abs(daysLeft) > 1 ? 's' : ''}` : daysLeft === 0 ? 'Checkout is today' : 'Checkout is tomorrow'}
+              subtitle={daysLeft < 0 ? t('notifications.overdueBy', { count: Math.abs(daysLeft) }) : daysLeft === 0 ? t('notifications.checkoutToday') : t('notifications.checkoutTomorrow')}
               tone={daysLeft < 0 ? 'error' : 'amber'}
             />
           ))}
@@ -83,14 +82,14 @@ export default function NotificationsPage() {
       )}
 
       {unpaidStudents.length > 0 && (
-        <Section title={`Unpaid Rent`} color="#ef4444">
+        <Section title={t('notifications.unpaidRent')} color="rgb(var(--c-accent-red))">
           {unpaidStudents.map(({ student, payment }) => (
             <Row
               key={student.id}
-              onClick={() => navigate('/students')}
+              onClick={() => navigate(`/students/${student.id}`)}
               icon="person"
-              iconBg="#fef2f2"
-              iconColor="#ef4444"
+              iconBg="rgb(var(--c-tint-red))"
+              iconColor="rgb(var(--c-accent-red))"
               title={student.name}
               subtitle={`${student.roomName ?? '–'} · ${student.bed}`}
               amount={payment?.amount ?? student.rent}
@@ -100,16 +99,16 @@ export default function NotificationsPage() {
       )}
 
       {unpaidStaff.length > 0 && (
-        <Section title={`Unpaid Salaries`} color="#a855f7">
+        <Section title={t('notifications.unpaidSalaries')} color="rgb(var(--c-accent-purple))">
           {unpaidStaff.map((s) => (
             <Row
               key={s.id}
               onClick={() => navigate(`/staff/${s.id}`)}
               icon="badge"
-              iconBg="#faf5ff"
-              iconColor="#a855f7"
+              iconBg="rgb(var(--c-tint-purple))"
+              iconColor="rgb(var(--c-accent-purple))"
               title={s.name}
-              subtitle={s.role}
+              subtitle={valueLabel('staffRole', s.role)}
               amount={s.salary}
             />
           ))}
@@ -124,7 +123,7 @@ function Section({ title, color, children }: { title: string; color: string; chi
     <div>
       <div className="flex items-center gap-2 mb-2">
         <span className="w-1 h-4 rounded" style={{ backgroundColor: color }} />
-        <span className="text-xs font-bold text-on-surface-variant tracking-wide">{title.toUpperCase()}</span>
+        <span className="text-xs font-bold text-on-surface-variant tracking-wide uppercase">{title}</span>
       </div>
       <div className="space-y-2">{children}</div>
     </div>
@@ -137,7 +136,7 @@ function Row({
   onClick: () => void; icon: string; iconBg: string; iconColor: string; title: string; subtitle: string; amount?: number; tone?: 'error' | 'amber';
 }) {
   return (
-    <button onClick={onClick} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3 text-left">
+    <button onClick={onClick} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3 text-start">
       <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: iconBg }}>
         <span className="material-symbols-outlined" style={{ color: iconColor, fontSize: 18 }}>{icon}</span>
       </div>

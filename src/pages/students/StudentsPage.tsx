@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import EmptyState, { EmptyAction } from '../../components/ui/EmptyState';
+import { SkeletonList } from '../../components/ui/Skeleton';
 import AppLayout from '../../components/layout/AppLayout';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { useAuth } from '../../contexts/AuthContext';
 import { createStudent, deactivateStudent, getAllStudents, reactivateStudent, updateStudent, type StudentInput } from '../../lib/tenants';
-import { backfillHistoricalPayments, getAllPayments, syncCurrentMonthRentIfUnpaid } from '../../lib/payments';
+import { getAllPayments, refreshRentRows, refreshRentRowsDaily, syncCurrentMonthRentIfUnpaid } from '../../lib/payments';
 import { getAllRooms } from '../../lib/rooms';
 import { getAllGuests } from '../../lib/guests';
 import { isDueYet } from '../../domain/rentCycle';
@@ -19,16 +22,11 @@ import StudentTableRow from './StudentTableRow';
 import { confirmMarkLeft } from './useStudentPaymentInfo';
 
 type Filter = 'all' | 'active' | 'inactive' | 'paid' | 'unpaid';
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'active', label: 'Active' },
-  { key: 'inactive', label: 'Inactive' },
-  { key: 'paid', label: 'Paid' },
-  { key: 'unpaid', label: 'Unpaid' },
-];
+const FILTERS: Filter[] = ['all', 'active', 'inactive', 'paid', 'unpaid'];
 
 export default function StudentsPage() {
   const { hostel } = useAuth();
+  const { t } = useTranslation();
   const hostelId = hostel!.id;
   const qc = useQueryClient();
   const confirm = useConfirm();
@@ -50,10 +48,12 @@ export default function StudentsPage() {
   const guests = guestsQ.data ?? [];
   const payments = paymentsQ.data ?? [];
 
-  // Fill in any missing rent rows, then refresh. (Moves to a daily server job in Phase 2.)
+  // Rent rows are made by the nightly database job; this is a once-a-day safety net.
   useEffect(() => {
-    backfillHistoricalPayments(hostelId)
-      .then(() => qc.invalidateQueries({ queryKey: ['payments-all', hostelId] }))
+    refreshRentRowsDaily(hostelId)
+      .then((ran) => {
+        if (ran) qc.invalidateQueries({ queryKey: ['payments-all', hostelId] });
+      })
       .catch(() => undefined); // the list still works if this fails
   }, [hostelId, qc]);
 
@@ -80,20 +80,35 @@ export default function StudentsPage() {
 
   const saveMut = useMutation({
     mutationFn: async (values: Omit<StudentInput, 'active'>) => {
-      if (!editing) return createStudent(hostelId, { ...values, active: true });
-      await updateStudent(editing.id, values);
-      if (values.rent !== editing.rent) await syncCurrentMonthRentIfUnpaid(hostelId, editing.id, month, year, values.rent);
+      if (!editing) {
+        await createStudent(hostelId, { ...values, active: true });
+      } else {
+        await updateStudent(editing.id, values);
+        if (values.rent !== editing.rent) await syncCurrentMonthRentIfUnpaid(hostelId, editing.id, month, year, values.rent);
+      }
+      // A tenant who joined earlier gets their rent rows straight away, not tonight.
+      await refreshRentRows(hostelId).catch(() => undefined);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['students', hostelId] });
       qc.invalidateQueries({ queryKey: ['payments-all', hostelId] });
       setModalOpen(false);
     },
-    meta: { successMessage: 'Student saved' },
+    meta: { successMessage: t('tenants.saved') },
   });
   const invalidateStudents = () => qc.invalidateQueries({ queryKey: ['students', hostelId] });
-  const deactivateMut = useMutation({ mutationFn: deactivateStudent, onSuccess: invalidateStudents, meta: { successMessage: 'Marked as left' } });
-  const reactivateMut = useMutation({ mutationFn: reactivateStudent, onSuccess: invalidateStudents, meta: { successMessage: 'Student reactivated' } });
+  const deactivateMut = useMutation({ mutationFn: deactivateStudent, onSuccess: invalidateStudents, meta: { successMessage: t('tenants.markedLeft') } });
+  const reactivateMut = useMutation({
+    mutationFn: async (id: string) => {
+      await reactivateStudent(id);
+      await refreshRentRows(hostelId).catch(() => undefined);
+    },
+    onSuccess: () => {
+      invalidateStudents();
+      qc.invalidateQueries({ queryKey: ['payments-all', hostelId] });
+    },
+    meta: { successMessage: t('tenants.reactivated') },
+  });
 
   const openForm = (student: Student | null, roomId?: string) => {
     setEditing(student);
@@ -138,14 +153,14 @@ export default function StudentsPage() {
 
   return (
     <AppLayout
-      title="Students"
+      title={t('nav.tenants')}
       search={search}
       onSearchChange={setSearch}
-      searchPlaceholder="Search name, room, phone…"
+      searchPlaceholder={t('tenants.searchPlaceholder')}
       actions={
-        <button onClick={() => openForm(null)} className="px-4 py-2.5 bg-white text-black rounded-lg font-label-md text-label-md flex items-center gap-2 whitespace-nowrap">
+        <button onClick={() => openForm(null)} className="px-4 py-2.5 bg-on-chrome text-chrome rounded-lg font-label-md text-label-md flex items-center gap-2 whitespace-nowrap">
           <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
-          Add Student
+          {t('common.add')}
         </button>
       }
     >
@@ -154,34 +169,41 @@ export default function StudentsPage() {
       <div className="bg-surface-container rounded-full p-1 flex items-center gap-1 w-fit overflow-x-auto no-scrollbar max-w-full">
         {FILTERS.map((f) => (
           <button
-            key={f.key}
-            onClick={() => setFilter(f.key)}
-            className={`px-5 py-2 rounded-full text-body-sm font-semibold shrink-0 transition-all ${filter === f.key ? 'bg-on-surface text-surface' : 'text-on-surface-variant hover:bg-surface-container-high'}`}
+            key={f}
+            onClick={() => setFilter(f)}
+            className={`px-5 py-2 rounded-full text-body-sm font-semibold shrink-0 transition-all ${filter === f ? 'bg-on-surface text-surface' : 'text-on-surface-variant hover:bg-surface-container-high'}`}
           >
-            {f.label}
+            {t(`common.${f}`)}
           </button>
         ))}
       </div>
 
-      {studentsQ.isLoading && <p className="text-body-sm text-on-surface-variant">Loading students…</p>}
+      {studentsQ.isLoading && <SkeletonList rows={5} />}
       {!studentsQ.isLoading && students.length === 0 && (
-        <div className="bg-surface-card rounded-xl p-lg text-center custom-shadow">
-          <p className="text-body-sm text-on-surface-variant">
-            {q ? 'No students match your search.' : `No ${filter === 'all' ? '' : filter} students${filter === 'all' ? ' yet' : ''}.`}
-          </p>
-        </div>
+        q ? (
+          <EmptyState icon="search_off" title={t('tenants.noMatch')} />
+        ) : allStudents.length === 0 ? (
+          <EmptyState
+            icon="group_add"
+            title={t('tenants.emptyTitle')}
+            message={t('tenants.emptyMessage')}
+            action={<EmptyAction label={t('dashboard.addTenant')} onClick={() => openForm(null)} />}
+          />
+        ) : (
+          <EmptyState icon="filter_list_off" title={t('tenants.noneInFilter', { filter: t(`common.${filter}`) })} />
+        )
       )}
 
       {students.length > 0 && (
         <div className="hidden md:block bg-surface-card rounded-xl custom-shadow overflow-hidden">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-start border-collapse">
             <thead>
               <tr className="bg-surface-container-low border-b border-border-subtle text-on-surface-variant font-label-md text-[11px] tracking-wider">
-                <th className="px-5 py-4 font-semibold uppercase">Student Name</th>
-                <th className="px-5 py-4 font-semibold uppercase">Room / Bed</th>
-                <th className="px-5 py-4 font-semibold uppercase">Monthly Amount</th>
-                <th className="px-5 py-4 font-semibold uppercase">Status</th>
-                <th className="px-5 py-4 text-right font-semibold uppercase">Actions</th>
+                <th className="px-5 py-4 font-semibold uppercase">{t('common.name')}</th>
+                <th className="px-5 py-4 font-semibold uppercase">{t('tenants.roomBed')}</th>
+                <th className="px-5 py-4 font-semibold uppercase">{t('tenants.monthlyRent')}</th>
+                <th className="px-5 py-4 font-semibold uppercase">{t('common.status')}</th>
+                <th className="px-5 py-4 text-end font-semibold uppercase">{t('common.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">

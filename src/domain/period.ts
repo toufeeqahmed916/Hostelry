@@ -24,8 +24,8 @@ export const resolvePeriod = (filter: TimeFilter, custom: Period | null): Period
   return null;
 };
 
-export const periodLabel = (period: Period | null, monthNames: string[]): string =>
-  period ? `${monthNames[period.month - 1]} ${period.year}` : 'All Time';
+export const periodLabel = (period: Period | null, monthNames: string[], allTimeLabel = 'All time'): string =>
+  period ? `${monthNames[period.month - 1]} ${period.year}` : allTimeLabel;
 
 const findPayment = (payments: Payment[], studentId: string, month: number, year: number): Payment | undefined =>
   payments.find((p) => p.studentId === studentId && p.month === month && p.year === year);

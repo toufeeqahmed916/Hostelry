@@ -1,4 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 // ============================================================
 // Promise-based confirm dialog that replaces window.confirm().
@@ -18,6 +19,7 @@ type ConfirmFn = (opts: ConfirmOptions) => Promise<boolean>;
 const ConfirmContext = createContext<ConfirmFn | null>(null);
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const [opts, setOpts] = useState<ConfirmOptions | null>(null);
   const resolver = useRef<((v: boolean) => void) | null>(null);
 
@@ -57,13 +59,13 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                 onClick={() => close(false)}
                 className="flex-1 py-3 rounded-full bg-surface-container font-label-md text-label-md"
               >
-                {opts.cancelLabel ?? 'Cancel'}
+                {opts.cancelLabel ?? t('common.cancel')}
               </button>
               <button
                 onClick={() => close(true)}
                 className={`flex-1 py-3 rounded-full font-label-md text-label-md ${opts.danger ? 'bg-error text-on-error' : 'bg-primary text-on-primary'}`}
               >
-                {opts.confirmLabel ?? (opts.danger ? 'Delete' : 'Confirm')}
+                {opts.confirmLabel ?? (opts.danger ? t('common.delete') : t('common.confirm'))}
               </button>
             </div>
           </div>

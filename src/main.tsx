@@ -2,7 +2,10 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { i18nReady } from './i18n';
 import App from './App';
+import LanguageRoot from './LanguageRoot';
+import { applyTheme, watchSystemTheme } from './lib/theme';
 import { AuthProvider } from './contexts/AuthContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import { ConfirmProvider } from './components/ui/ConfirmDialog';
@@ -18,10 +21,16 @@ declare module '@tanstack/react-query' {
   }
 }
 
+applyTheme();
+watchSystemTheme();
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } },
   mutationCache: new MutationCache({
     onSuccess: (_data, _vars, _ctx, mutation) => {
+      // Database triggers add a History entry for most saves (migration 0006).
+      queryClient.invalidateQueries({ queryKey: ['activity'] });
+      queryClient.invalidateQueries({ queryKey: ['activity-full'] });
       const msg = mutation.meta?.successMessage;
       if (msg) toast.success(msg);
     },
@@ -31,14 +40,17 @@ const queryClient = new QueryClient({
   }),
 });
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+i18nReady.finally(() =>
+  ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthProvider>
             <ConfirmProvider>
-              <App />
+              <LanguageRoot>
+                <App />
+              </LanguageRoot>
               <Toaster />
             </ConfirmProvider>
           </AuthProvider>
@@ -46,4 +58,5 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       </QueryClientProvider>
     </ErrorBoundary>
   </React.StrictMode>
+  )
 );

@@ -1,19 +1,23 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import EmptyState from '../../components/ui/EmptyState';
+import { SkeletonList } from '../../components/ui/Skeleton';
 import AppLayout from '../../components/layout/AppLayout';
 import { useAuth } from '../../contexts/AuthContext';
 import { getFullActivity } from '../../lib/activity';
 import { ActivityItem } from '../../types';
-import { formatPKR } from '../../utils/format';
+import { formatDate, formatPKR } from '../../utils/format';
 
 const formatRelativeDate = (iso: string): string => {
   const date = new Date(iso);
   const now = new Date();
   const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
-  if (diffDays === 0) return 'Today';
-  if (diffDays === 1) return 'Yesterday';
-  if (diffDays < 7) return `${diffDays} days ago`;
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (diffDays === 0) return i18n.t('common.today');
+  if (diffDays === 1) return i18n.t('history.yesterday');
+  if (diffDays < 7) return i18n.t('history.daysAgo', { count: diffDays });
+  return formatDate(date);
 };
 
 const groupByDate = (items: ActivityItem[]): { label: string; items: ActivityItem[] }[] => {
@@ -25,33 +29,27 @@ const groupByDate = (items: ActivityItem[]): { label: string; items: ActivityIte
   return Object.entries(groups).map(([label, items]) => ({ label, items }));
 };
 
-const isOutgoing = (type: ActivityItem['type']) => type === 'expense_added' || type === 'salary_paid';
 
 export default function HistoryPage() {
   const { hostel } = useAuth();
+  const { t } = useTranslation();
   const hostelId = hostel!.id;
   const activityQ = useQuery({ queryKey: ['activity-full', hostelId], queryFn: () => getFullActivity(hostelId) });
   const activity = activityQ.data ?? [];
   const grouped = useMemo(() => groupByDate(activity), [activity]);
 
   return (
-    <AppLayout title="History">
-      {activityQ.isLoading && <p className="text-body-sm text-on-surface-variant">Loading…</p>}
+    <AppLayout title={t('nav.history')}>
+      {activityQ.isLoading && <SkeletonList rows={5} />}
 
       {!activityQ.isLoading && activity.length === 0 && (
-        <div className="flex flex-col items-center py-16 text-center">
-          <span className="material-symbols-outlined text-outline-variant" style={{ fontSize: 56 }}>history</span>
-          <p className="text-body-lg font-semibold mt-3">No Activity Yet</p>
-          <p className="text-body-sm text-on-surface-variant mt-1 max-w-xs">
-            Everything you do — adding students, marking rent paid, adding expenses — will show up here.
-          </p>
-        </div>
+        <EmptyState icon="history" title={t('history.emptyTitle')} message={t('history.emptyMessage')} />
       )}
 
       <div className="space-y-5">
         {grouped.map((group) => (
           <div key={group.label}>
-            <p className="text-xs font-bold text-on-surface-variant tracking-wide mb-2">{group.label.toUpperCase()}</p>
+            <p className="text-xs font-bold text-on-surface-variant tracking-wide mb-2 uppercase">{group.label}</p>
             <div className="space-y-2">
               {group.items.map((item) => (
                 <div key={item.id} className="bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3">
@@ -63,8 +61,11 @@ export default function HistoryPage() {
                     <p className="text-xs text-on-surface-variant truncate">{item.subtitle}</p>
                   </div>
                   {item.amount != null && (
-                    <span className={`font-bold text-body-sm shrink-0 ${isOutgoing(item.type) ? 'text-error-red' : 'text-success-green'}`}>
-                      {isOutgoing(item.type) ? '- ' : '+ '}{formatPKR(item.amount)}
+                    <span
+                      dir="ltr"
+                      className={`font-bold text-body-sm shrink-0 ${item.sign === '-' ? 'text-error-red' : item.sign === '+' ? 'text-success-green' : 'text-on-surface-variant'}`}
+                    >
+                      {item.sign ? `${item.sign} ` : ''}{formatPKR(item.amount)}
                     </span>
                   )}
                 </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { formatPKR } from '../../utils/format';
 
 export interface OverviewNumbers {
@@ -16,22 +17,23 @@ export default function FinanceOverview({
   rent?: { collected: number; invoiced: number };
   guests?: { total: number; count: number };
 }) {
+  const { t } = useTranslation();
   const isIncome = tab === 'income';
   const showSplit = isIncome && rent && guests && (rent.invoiced > 0 || guests.total > 0);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-card-gap">
       <div className="lg:col-span-7 bg-primary text-on-primary rounded-2xl p-md custom-shadow relative overflow-hidden">
-        <p className="text-xs opacity-60 tracking-wide">{isIncome ? 'INCOME OVERVIEW' : 'EXPENSE OVERVIEW'} · {label.toUpperCase()}</p>
-        <p className="text-xs opacity-70 mt-2">{isIncome ? 'Total Invoiced' : 'Total Expenses'}</p>
+        <p className="text-xs opacity-60 tracking-wide">{isIncome ? t('finance.incomeOverview') : t('finance.expenseOverview')} · {label}</p>
+        <p className="text-xs opacity-70 mt-2">{isIncome ? t('finance.totalInvoiced') : t('finance.totalExpenses')}</p>
         <p className="font-currency-display text-[32px] font-bold mt-0.5">{formatPKR(numbers.total)}</p>
         <div className="grid grid-cols-2 gap-2 mt-3">
-          <div className="bg-white/10 border border-white/5 rounded-xl p-3 backdrop-blur-sm">
-            <p className="text-xs opacity-70">{isIncome ? 'Collected' : 'Paid'}</p>
+          <div className="bg-on-primary/10 border border-on-primary/5 rounded-xl p-3 backdrop-blur-sm">
+            <p className="text-xs opacity-70">{isIncome ? t('finance.collected') : t('common.paid')}</p>
             <p className="font-semibold text-success-green mt-0.5">{formatPKR(numbers.done)}</p>
           </div>
-          <div className="bg-white/10 border border-white/5 rounded-xl p-3 backdrop-blur-sm">
-            <p className="text-xs opacity-70">Outstanding</p>
+          <div className="bg-on-primary/10 border border-on-primary/5 rounded-xl p-3 backdrop-blur-sm">
+            <p className="text-xs opacity-70">{t('finance.outstanding')}</p>
             <p className="font-semibold text-error-red mt-0.5">{formatPKR(numbers.outstanding)}</p>
           </div>
         </div>
@@ -39,14 +41,14 @@ export default function FinanceOverview({
 
       {showSplit ? (
         <div className="lg:col-span-5 grid grid-cols-1 gap-card-gap">
-          <SplitCard icon="apartment" dot="bg-primary" iconBg="bg-primary/10 text-primary" title="RENT INCOME" value={rent.collected} sub={`of ${formatPKR(rent.invoiced)} invoiced from students`} />
+          <SplitCard icon="apartment" dot="bg-primary" iconBg="bg-primary/10 text-primary" title={t('finance.rentIncome')} value={rent.collected} sub={t('finance.ofInvoiced', { amount: formatPKR(rent.invoiced) })} />
           <SplitCard
             icon="person_pin"
-            dotStyle={{ backgroundColor: '#0891b2' }}
+            dotStyle={{ backgroundColor: 'rgb(var(--c-accent-cyan))' }}
             iconBg="bg-secondary-container text-secondary"
-            title="GUEST INCOME"
+            title={t('finance.guestIncome')}
             value={guests.total}
-            sub={`${guests.count} stay${guests.count !== 1 ? 's' : ''} · paid upfront`}
+            sub={t('finance.guestStays', { count: guests.count })}
           />
         </div>
       ) : (

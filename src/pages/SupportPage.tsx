@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import AppLayout from '../components/layout/AppLayout';
 
 const SUPPORT_NUMBER = '923243633449';
@@ -11,6 +12,7 @@ const mailtoLink = (subject: string, body: string) =>
 
 export default function SupportPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
 
@@ -22,29 +24,29 @@ export default function SupportPage() {
   };
 
   return (
-    <AppLayout title="Support">
+    <AppLayout title={t('nav.support')}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg items-start max-w-5xl">
         {/* Left — contact form */}
         <div className="bg-surface-card rounded-2xl p-lg custom-shadow space-y-4">
           <div>
-            <p className="font-headline-sm text-headline-sm">Send us a message</p>
-            <p className="text-body-sm text-on-surface-variant mt-0.5">We'll get back to you at your registered email.</p>
+            <p className="font-headline-sm text-headline-sm">{t('support.formTitle')}</p>
+            <p className="text-body-sm text-on-surface-variant mt-0.5">{t('support.formSubtitle')}</p>
           </div>
           <div>
-            <label className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-1.5">Subject</label>
+            <label className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-1.5">{t('support.subject')}</label>
             <input
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="Summary of your issue"
+              placeholder={t('support.subjectPlaceholder')}
               className="w-full bg-surface border border-border-subtle rounded-lg px-4 py-3 font-body-md text-body-md focus:outline-none focus:border-primary"
             />
           </div>
           <div>
-            <label className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-1.5">Description</label>
+            <label className="block font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-1.5">{t('support.description')}</label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Please describe your issue in detail"
+              placeholder={t('support.descriptionPlaceholder')}
               rows={7}
               className="w-full bg-surface border border-border-subtle rounded-lg px-4 py-3 font-body-md text-body-md focus:outline-none focus:border-primary resize-none"
             />
@@ -55,18 +57,18 @@ export default function SupportPage() {
             className="w-full py-3.5 bg-primary text-on-primary rounded-full font-body-lg text-body-lg font-bold flex items-center justify-center gap-2 disabled:opacity-50"
           >
             <span className="material-symbols-outlined" style={{ fontSize: 18 }}>mail</span>
-            Submit Request
+            {t('support.submit')}
           </button>
-          <p className="text-xs text-on-surface-variant text-center">Opens your email app addressed to {SUPPORT_EMAIL}.</p>
+          <p className="text-xs text-on-surface-variant text-center">{t('support.opensEmail', { email: SUPPORT_EMAIL })}</p>
         </div>
 
         {/* Right — quick actions + info */}
         <div className="space-y-lg">
           <div>
-            <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-2">Quick Actions</p>
+            <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-2">{t('support.quickActions')}</p>
             <div className="bg-surface-card rounded-xl custom-shadow overflow-hidden divide-y divide-border-subtle">
               <a
-                href={whatsappLink('Hi! I need help with my Hostelry account.')}
+                href={whatsappLink(t('support.whatsappMessage'))}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center gap-3.5 p-md hover:bg-surface-container-low transition-colors"
@@ -75,33 +77,33 @@ export default function SupportPage() {
                   <span className="material-symbols-outlined text-success-green" style={{ fontSize: 20 }}>chat</span>
                 </div>
                 <div className="flex-1">
-                  <p className="text-body-sm font-semibold">WhatsApp Support</p>
-                  <p className="text-xs text-on-surface-variant">Usually replies fast</p>
+                  <p className="text-body-sm font-semibold">{t('support.whatsapp')}</p>
+                  <p className="text-xs text-on-surface-variant">{t('support.repliesFast')}</p>
                 </div>
-                <span className="material-symbols-outlined text-outline-variant" style={{ fontSize: 18 }}>chevron_right</span>
+                <span className="material-symbols-outlined text-outline-variant rtl-flip" style={{ fontSize: 18 }}>chevron_right</span>
               </a>
-              <a href={mailtoLink('Hostelry support', '')} className="flex items-center gap-3.5 p-md hover:bg-surface-container-low transition-colors">
+              <a href={mailtoLink(t('support.emailSubject'), '')} className="flex items-center gap-3.5 p-md hover:bg-surface-container-low transition-colors">
                 <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0">
                   <span className="material-symbols-outlined" style={{ fontSize: 20 }}>mail</span>
                 </div>
                 <div className="flex-1">
-                  <p className="text-body-sm font-semibold">Email Support</p>
+                  <p className="text-body-sm font-semibold">{t('support.email')}</p>
                   <p className="text-xs text-on-surface-variant">{SUPPORT_EMAIL}</p>
                 </div>
-                <span className="material-symbols-outlined text-outline-variant" style={{ fontSize: 18 }}>chevron_right</span>
+                <span className="material-symbols-outlined text-outline-variant rtl-flip" style={{ fontSize: 18 }}>chevron_right</span>
               </a>
             </div>
           </div>
 
           <div className="bg-primary text-on-primary rounded-2xl p-lg custom-shadow">
-            <div className="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center mb-3">
+            <div className="w-11 h-11 rounded-full bg-on-primary/10 flex items-center justify-center mb-3">
               <span className="material-symbols-outlined" style={{ fontSize: 22 }}>help</span>
             </div>
-            <p className="font-body-lg text-body-lg font-bold mb-1">Looking for a quick answer?</p>
-            <p className="text-xs opacity-60 mb-4">Most common questions — rent due dates, payments, staff, rooms — are already answered in our FAQ.</p>
-            <button onClick={() => navigate('/faqs')} className="inline-flex items-center gap-1.5 text-sm font-semibold bg-white/10 hover:bg-white/20 rounded-full px-4 py-2 transition-colors">
-              Browse Help & FAQs
-              <span className="material-symbols-outlined" style={{ fontSize: 16 }}>arrow_forward</span>
+            <p className="font-body-lg text-body-lg font-bold mb-1">{t('support.quickAnswer')}</p>
+            <p className="text-xs opacity-60 mb-4">{t('support.quickAnswerBody')}</p>
+            <button onClick={() => navigate('/faqs')} className="inline-flex items-center gap-1.5 text-sm font-semibold bg-on-primary/10 hover:bg-on-primary/20 rounded-full px-4 py-2 transition-colors">
+              {t('support.browseFaqs')}
+              <span className="material-symbols-outlined rtl-flip" style={{ fontSize: 16 }}>arrow_forward</span>
             </button>
           </div>
         </div>

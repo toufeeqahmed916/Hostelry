@@ -12,6 +12,7 @@ export interface Hostel {
   phone: string;
   status: 'pending' | 'active' | 'suspended'; // one-time purchase activation gate
   createdAt: string;
+  organizationId?: string | null; // set once migration 0001 has run
 }
 
 // Per-hostel key/value profile settings (owner name, hostel name,
@@ -147,13 +148,8 @@ export interface Guest {
   createdAt: string;
 }
 
-export type ActivityType =
-  | 'rent_paid'
-  | 'salary_paid'
-  | 'expense_added'
-  | 'student_added'
-  | 'room_added'
-  | 'guest_added';
+// Matches activity_log.action (see supabase/migrations/0006 and src/domain/activity.ts).
+export type ActivityType = string;
 
 export interface ActivityItem {
   id: string;
@@ -165,4 +161,5 @@ export interface ActivityItem {
   icon: string;
   iconColor: string;
   iconBg: string;
+  sign: '+' | '-' | null; // money in / out / no money shown as +/-
 }

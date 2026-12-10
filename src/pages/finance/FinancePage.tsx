@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import AppLayout from '../../components/layout/AppLayout';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
@@ -10,20 +11,20 @@ import { getAllPayments } from '../../lib/payments';
 import { getAllStudents } from '../../lib/tenants';
 import { computeFinanceTotals, periodLabel, resolvePeriod, type Period, type TimeFilter } from '../../domain/period';
 import type { Expense } from '../../types';
-import { formatPKR, monthName } from '../../utils/format';
+import { formatPKR, monthName, monthShort } from '../../utils/format';
+import { valueLabel } from '../../i18n/labels';
 import ExpenseFormModal, { type ExpenseInput } from './ExpenseFormModal';
 import FinanceOverview from './FinanceOverview';
 import { ExpenseList, IncomeList } from './FinanceLists';
 import MonthPickerModal from './MonthPickerModal';
 
-const MONTH_NAMES = Array.from({ length: 12 }, (_, i) => monthName(i + 1));
 type TabType = 'income' | 'expense';
 type StatusFilter = 'all' | 'paid' | 'unpaid';
 
 const TIME_FILTERS: { key: TimeFilter; label: string }[] = [
-  { key: 'month', label: 'This Month' },
-  { key: 'last', label: 'Last Month' },
-  { key: 'all', label: 'All Time' },
+  { key: 'month', label: 'period.thisMonth' },
+  { key: 'last', label: 'period.lastMonth' },
+  { key: 'all', label: 'period.allTime' },
 ];
 
 const pill = (active: boolean) =>
@@ -37,6 +38,8 @@ const inPeriod = (date: string, period: Period | null) => {
 
 export default function FinancePage() {
   const { hostel } = useAuth();
+  const { t } = useTranslation();
+  const MONTH_NAMES = Array.from({ length: 12 }, (_, i) => monthName(i + 1));
   const hostelId = hostel!.id;
   const qc = useQueryClient();
   const confirm = useConfirm();
@@ -54,7 +57,7 @@ export default function FinancePage() {
   const guests = useQuery({ queryKey: ['guests', hostelId], queryFn: () => getAllGuests(hostelId) }).data ?? [];
 
   const period = resolvePeriod(timeFilter, customMonth);
-  const periodText = periodLabel(period, MONTH_NAMES);
+  const periodText = periodLabel(period, MONTH_NAMES, t('period.allTime'));
   const totals = computeFinanceTotals(students, payments, guests, period);
 
   const filteredStudents = totals.studentsInPeriod.filter((s) => {
@@ -73,16 +76,16 @@ export default function FinancePage() {
   const createExpenseMut = useMutation({
     mutationFn: (e: ExpenseInput) => createExpense(hostelId, e),
     onSuccess: () => { invalidateExpenses(); setModalOpen(false); },
-    meta: { successMessage: 'Expense saved' },
+    meta: { successMessage: t('finance.expenseSaved') },
   });
   const deleteExpenseMut = useMutation({
     mutationFn: (id: string) => deleteExpense(id),
     onSuccess: invalidateExpenses,
-    meta: { successMessage: 'Expense deleted' },
+    meta: { successMessage: t('finance.expenseDeleted') },
   });
 
   const handleDeleteExpense = async (e: Expense) => {
-    const ok = await confirm({ title: 'Delete this expense?', message: `${e.category} · ${formatPKR(e.amount)}. This cannot be undone.`, danger: true });
+    const ok = await confirm({ title: t('finance.deleteExpenseTitle'), message: t('finance.deleteExpenseMessage', { what: `${valueLabel('expenseCategory', e.category)} · ${formatPKR(e.amount)}` }), danger: true });
     if (ok) deleteExpenseMut.mutate(e.id);
   };
 
@@ -95,40 +98,40 @@ export default function FinancePage() {
     }
   }, [location.state]);
 
-  const customBtnLabel = timeFilter === 'custom' && customMonth ? `${MONTH_NAMES[customMonth.month - 1].slice(0, 3)} ${customMonth.year}` : 'Custom';
+  const customBtnLabel = timeFilter === 'custom' && customMonth ? `${monthShort(customMonth.month)} ${customMonth.year}` : t('period.custom');
 
   return (
     <AppLayout
-      title="Financials"
+      title={t('nav.money')}
       actions={
         <>
           <span className="hidden sm:flex items-center gap-1.5 bg-surface-container rounded-full px-3 py-1.5 text-body-sm text-on-surface-variant">
             <span className="material-symbols-outlined" style={{ fontSize: 16 }}>event</span>
             {periodText}
           </span>
-          <button onClick={() => setModalOpen(true)} className="px-4 py-2.5 bg-white text-black rounded-lg font-label-md text-label-md flex items-center gap-2 whitespace-nowrap">
+          <button onClick={() => setModalOpen(true)} className="px-4 py-2.5 bg-on-chrome text-chrome rounded-lg font-label-md text-label-md flex items-center gap-2 whitespace-nowrap">
             <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
-            Record
+            {t('finance.record')}
           </button>
         </>
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="bg-surface-container p-1 rounded-xl flex">
-          {(['income', 'expense'] as TabType[]).map((t) => (
+          {(['income', 'expense'] as TabType[]).map((k) => (
             <button
-              key={t}
-              onClick={() => { setTab(t); setStatusFilter('all'); }}
-              className={`px-8 py-2 rounded-lg text-body-sm font-semibold transition-all ${tab === t ? 'bg-on-surface text-surface' : 'text-on-surface-variant hover:text-on-surface'}`}
+              key={k}
+              onClick={() => { setTab(k); setStatusFilter('all'); }}
+              className={`px-8 py-2 rounded-lg text-body-sm font-semibold transition-all ${tab === k ? 'bg-on-surface text-surface' : 'text-on-surface-variant hover:text-on-surface'}`}
             >
-              {t === 'income' ? 'Income' : 'Expenses'}
+              {k === 'income' ? t('dashboard.income') : t('dashboard.expenses')}
             </button>
           ))}
         </div>
         <div className="flex gap-2 overflow-x-auto no-scrollbar">
           {TIME_FILTERS.map((f) => (
             <button key={f.key} onClick={() => { setTimeFilter(f.key); setCustomMonth(null); }} className={pill(timeFilter === f.key)}>
-              {f.label}
+              {t(f.label)}
             </button>
           ))}
           <button onClick={() => setShowMonthPicker(true)} className={`${pill(timeFilter === 'custom')} flex items-center gap-1.5`}>
@@ -154,7 +157,7 @@ export default function FinancePage() {
         <div className="flex items-center gap-3">
           <div className="w-1 bg-on-surface h-5" />
           <h4 className="font-headline-sm text-headline-sm uppercase tracking-wide">
-            {tab === 'income' ? `Monthly Rent — ${filteredStudents.length} student${filteredStudents.length !== 1 ? 's' : ''}` : 'Expenses'}
+            {tab === 'income' ? t('finance.monthlyRentCount', { count: filteredStudents.length }) : t('dashboard.expenses')}
           </h4>
         </div>
         <div className="bg-surface-container rounded-full p-1 flex items-center gap-1">
@@ -162,9 +165,9 @@ export default function FinancePage() {
             <button
               key={s}
               onClick={() => setStatusFilter(s)}
-              className={`px-4 py-1.5 rounded-full text-body-sm font-semibold capitalize ${statusFilter === s ? 'bg-on-surface text-surface' : 'text-on-surface-variant'}`}
+              className={`px-4 py-1.5 rounded-full text-body-sm font-semibold ${statusFilter === s ? 'bg-on-surface text-surface' : 'text-on-surface-variant'}`}
             >
-              {s}
+              {t(`common.${s}`)}
             </button>
           ))}
         </div>

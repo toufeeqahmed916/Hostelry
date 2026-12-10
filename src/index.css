@@ -1,3 +1,5 @@
+@import './styles/tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -5,6 +7,24 @@
 body {
   font-family: 'Inter', sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Urdu ----------
+   Nastaliq letters are tall, so lines need more height than English or
+   words get cut off. Numbers and icons keep their normal look. */
+html[lang='ur'] body {
+  font-family: 'Noto Nastaliq Urdu', 'Inter', serif;
+}
+html[lang='ur'] body *:not(.material-symbols-outlined):not(.font-num) {
+  line-height: 1.9 !important;
+}
+html[lang='ur'] .font-num {
+  font-family: 'Inter', sans-serif;
+}
+
+/* Arrows point the other way in right-to-left. */
+[dir='rtl'] .rtl-flip {
+  transform: scaleX(-1);
 }
 
 /* Hostelry Core "Paper" card shadow — Level 1 tonal elevation */
@@ -34,6 +54,25 @@ body {
 }
 .custom-shadow-lg {
   box-shadow: rgba(28, 28, 28, 0.12) 0px 8px 24px 0px;
+}
+html.dark .custom-shadow,
+html.dark .paper-shadow {
+  box-shadow: 0 0 0 1px rgb(var(--c-border-subtle));
+}
+
+/* Loading placeholders */
+.skeleton {
+  background: linear-gradient(90deg, rgb(var(--c-surface-container)) 25%, rgb(var(--c-surface-container-high)) 50%, rgb(var(--c-surface-container)) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  border-radius: 8px;
+}
+@keyframes skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
 }
 
 input[type='number']::-webkit-inner-spin-button,

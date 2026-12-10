@@ -1,8 +1,10 @@
 import { getCountry, type CountryCode } from '../config/country';
+import i18n from '../i18n';
+import { formatPKR } from '../utils/format';
 
 // ============================================================
 // Form validation and normalisation. Each validator returns an error
-// message (simple English) or null when the value is fine.
+// message (in the current language) or null when the value is fine.
 // Phone: typed as 03XX-XXXXXXX, stored as 923XXXXXXXXX.
 // CNIC: typed with or without dashes, stored as XXXXX-XXXXXXX-X.
 // ============================================================
@@ -21,9 +23,9 @@ export const toLocalPhone = (value: string, country: CountryCode = 'PK'): string
 };
 
 export const validatePhone = (value: string, { required = false, country = 'PK' as CountryCode } = {}): string | null => {
-  if (!value.trim()) return required ? 'Phone number is required' : null;
+  if (!value.trim()) return required ? i18n.t('validation.phoneRequired') : null;
   const { localPattern, example } = getCountry(country).phone;
-  return localPattern.test(toLocalPhone(value, country)) ? null : `Enter a mobile number like ${example}`;
+  return localPattern.test(toLocalPhone(value, country)) ? null : i18n.t('validation.phoneInvalid', { example });
 };
 
 // Stored form: country code + number, digits only ("923001234567").
@@ -42,9 +44,9 @@ export const formatPhone = (value?: string | null, country: CountryCode = 'PK'):
 };
 
 export const validateCnic = (value: string, { required = false, country = 'PK' as CountryCode } = {}): string | null => {
-  if (!value.trim()) return required ? 'CNIC is required' : null;
+  if (!value.trim()) return required ? i18n.t('validation.cnicRequired') : null;
   const { digits, example } = getCountry(country).nationalId;
-  return digitsOnly(value).length === digits ? null : `CNIC must be ${digits} digits, like ${example}`;
+  return digitsOnly(value).length === digits ? null : i18n.t('validation.cnicInvalid', { digits, example });
 };
 
 export const normalizeCnic = (value: string): string => {
@@ -64,13 +66,13 @@ export const formatCnicInput = (value: string): string => {
 // Rupee amounts: whole numbers only, no paisa.
 export const validateAmount = (
   value: number,
-  { label = 'Amount', allowZero = false, max }: { label?: string; allowZero?: boolean; max?: number } = {}
+  { label = i18n.t('common.amount'), allowZero = false, max }: { label?: string; allowZero?: boolean; max?: number } = {}
 ): string | null => {
-  if (!Number.isFinite(value)) return `${label} must be a number`;
-  if (!Number.isInteger(value)) return `${label} must be in whole rupees`;
-  if (value < 0) return `${label} cannot be negative`;
-  if (value === 0 && !allowZero) return `${label} must be more than 0`;
-  if (max !== undefined && value > max) return `${label} cannot be more than Rs ${max.toLocaleString('en-PK')}`;
+  if (!Number.isFinite(value)) return i18n.t('validation.notNumber', { label });
+  if (!Number.isInteger(value)) return i18n.t('validation.wholeRupees', { label });
+  if (value < 0) return i18n.t('validation.negative', { label });
+  if (value === 0 && !allowZero) return i18n.t('validation.moreThanZero', { label });
+  if (max !== undefined && value > max) return i18n.t('validation.tooMuch', { label, max: formatPKR(max) });
   return null;
 };
 
@@ -84,15 +86,15 @@ export const todayISO = (today: Date = new Date()): string => {
 
 export const validatePastDate = (
   value: string,
-  { label = 'Date', required = true, today = new Date() }: { label?: string; required?: boolean; today?: Date } = {}
+  { label = i18n.t('common.date'), required = true, today = new Date() }: { label?: string; required?: boolean; today?: Date } = {}
 ): string | null => {
-  if (!value) return required ? `${label} is required` : null;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return `${label} is not a valid date`;
-  return value > todayISO(today) ? `${label} cannot be in the future` : null;
+  if (!value) return required ? i18n.t('validation.required', { label }) : null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return i18n.t('validation.badDate', { label });
+  return value > todayISO(today) ? i18n.t('validation.futureDate', { label }) : null;
 };
 
 export const validateRequired = (value: string, label: string): string | null =>
-  value.trim() ? null : `${label} is required`;
+  value.trim() ? null : i18n.t('validation.required', { label });
 
 // Returns only the fields that have an error.
 export const collectErrors = <K extends string>(checks: Record<K, string | null>): Partial<Record<K, string>> =>

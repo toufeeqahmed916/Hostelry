@@ -9,6 +9,8 @@ import { getAllStaff, getSalaryPayments } from '../../lib/staff';
 import { getAllStudents } from '../../lib/tenants';
 import { getDaysRemaining } from '../../utils/dates';
 import { getCurrentPeriod } from '../../domain/period';
+import { useTranslation } from 'react-i18next';
+import LanguageToggle from '../LanguageToggle';
 
 export default function Topbar({
   title,
@@ -26,6 +28,7 @@ export default function Topbar({
   const { hostel } = useAuth();
   const { ownerName } = useOwnerProfile();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const hostelId = hostel!.id;
   const { month, year } = getCurrentPeriod();
 
@@ -46,44 +49,54 @@ export default function Topbar({
   const badgeCount = unpaidStudents + unpaidStaff + guestAlerts;
 
   return (
-    <header className="fixed top-0 right-0 left-0 md:left-64 h-16 bg-black z-40 flex justify-between items-center px-md border-b border-white/10">
-      <h2 className="font-headline-md text-headline-md text-white">{title}</h2>
+    <header className="fixed top-0 end-0 start-0 md:start-64 h-16 bg-chrome z-40 flex justify-between items-center gap-2 px-md border-b border-on-chrome/10">
+      <h2 className="font-headline-md text-headline-sm md:text-headline-md text-on-chrome truncate">{title}</h2>
       {onSearchChange && (
-        <div className="hidden md:block flex-1 max-w-md ml-lg">
-          <div className="relative">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-white/40 text-[20px]">
-  search
-</span>
-<input
-  value={search ?? ''}
-  onChange={(e) => onSearchChange(e.target.value)}
-  className="w-full h-10 pl-10 pr-4 bg-white/10 text-white rounded-full border border-transparent focus:border-white/40 focus:outline-none font-body-sm text-body-sm placeholder:text-white/40"
-  placeholder={searchPlaceholder ?? 'Search…'}
-/>
-          </div>
+        <div className="hidden md:block flex-1 max-w-md ms-lg">
+          <SearchBox value={search ?? ''} onChange={onSearchChange} placeholder={searchPlaceholder ?? t('common.search')} dark />
         </div>
       )}
-      <div className="flex items-center gap-sm ml-auto">
+      <div className="flex items-center gap-1 md:gap-sm ms-auto shrink-0">
+        <LanguageToggle className="text-on-chrome/80 hover:bg-on-chrome/10" />
         <button
           onClick={() => navigate('/notifications')}
-          title="Notifications"
-          className="relative p-2 text-white/70 hover:bg-white/10 rounded-full transition-colors active:opacity-70"
+          title={t('nav.notifications')}
+          aria-label={t('nav.notifications')}
+          className="relative p-2 text-on-chrome/70 hover:bg-on-chrome/10 rounded-full transition-colors active:opacity-70"
         >
           <span className="material-symbols-outlined">notifications</span>
           {badgeCount > 0 && (
-            <span className="absolute top-1 right-1 w-4 h-4 bg-error text-on-error rounded-full text-[9px] font-bold flex items-center justify-center">
+            <span className="absolute top-1 end-1 w-4 h-4 bg-error text-on-error rounded-full text-[9px] font-bold flex items-center justify-center">
               {badgeCount > 9 ? '9+' : badgeCount}
             </span>
           )}
         </button>
-        <div className="hidden md:block w-px h-6 bg-white/10 mx-1" />
-<div className="hidden md:flex items-center gap-2">
-  <div className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center font-semibold text-body-sm">
-    {ownerName?.[0]?.toUpperCase() ?? 'H'}
-  </div>
-</div>
-        {actions && <div className="flex items-center gap-2 ml-1">{actions}</div>}
+        <div className="hidden md:block w-px h-6 bg-on-chrome/10 mx-1" />
+        <div className="hidden md:flex w-8 h-8 rounded-full bg-on-chrome text-chrome items-center justify-center font-semibold text-body-sm">
+          {ownerName?.[0]?.toUpperCase() ?? 'H'}
+        </div>
+        {actions && <div className="flex items-center gap-2 ms-1">{actions}</div>}
       </div>
     </header>
+  );
+}
+
+// Search field used in the top bar (desktop) and above the list (phones).
+export function SearchBox({ value, onChange, placeholder, dark = false }: { value: string; onChange: (v: string) => void; placeholder: string; dark?: boolean }) {
+  return (
+    <div className="relative">
+      <span className={`material-symbols-outlined absolute start-3 top-1/2 -translate-y-1/2 text-[20px] ${dark ? 'text-on-chrome/40' : 'text-on-surface-variant'}`}>search</span>
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={`w-full h-10 ps-10 pe-4 rounded-full border focus:outline-none font-body-sm text-body-sm ${
+          dark
+            ? 'bg-on-chrome/10 text-on-chrome border-transparent focus:border-on-chrome/40 placeholder:text-on-chrome/40'
+            : 'bg-surface-card text-on-surface border-border-subtle focus:border-primary placeholder:text-on-surface-variant/60'
+        }`}
+      />
+    </div>
   );
 }

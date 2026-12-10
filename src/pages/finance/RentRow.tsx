@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Badge } from '../../components/ui/Field';
 import PartialPaymentModal from '../../components/PartialPaymentModal';
 import { recordPartialPayment } from '../../lib/payments';
@@ -15,6 +16,7 @@ export default function RentRow({
 }: {
   student: Student; payment: Payment | undefined; period: Period | null; hostelId: string; onChanged: () => void;
 }) {
+  const { t } = useTranslation();
   const [payModalOpen, setPayModalOpen] = useState(false);
   const paid = period ? !!payment?.paid : undefined; // undefined in lifetime view
   const amount = payment?.amount ?? student.rent;
@@ -27,17 +29,17 @@ export default function RentRow({
     mutationFn: (vars: { collected: number; promiseDate: string | null }) =>
       recordPartialPayment(hostelId, student.id, period!.month, period!.year, payment!.amount, vars.collected, todayISO(), vars.promiseDate),
     onSuccess: () => { onChanged(); setPayModalOpen(false); },
-    meta: { successMessage: 'Payment saved' },
+    meta: { successMessage: t('finance.paymentSaved') },
   });
 
   const statusText =
     paid === undefined
-      ? 'Lifetime total'
+      ? t('finance.lifetimeTotal')
       : paid && payment?.paidDate
-        ? `Paid ${formatDate(payment.paidDate)}`
+        ? t('finance.paidOn', { date: formatDate(payment.paidDate) })
         : isPartiallyPaid
-          ? `${formatPKR(payment!.paidAmount)} collected so far`
-          : 'Not paid yet';
+          ? t('finance.collectedSoFar', { amount: formatPKR(payment!.paidAmount) })
+          : t('finance.notPaidYet');
 
   return (
     <div className="bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3">
@@ -49,15 +51,15 @@ export default function RentRow({
       <div className="flex items-center gap-2 shrink-0">
         <span className="font-bold text-body-sm">{formatPKR(amount)}</span>
         {paid !== undefined && (
-          <Badge tone={paid ? 'success' : isPartiallyPaid ? 'amber' : 'error'}>{paid ? 'Paid' : isPartiallyPaid ? 'Partial' : 'Unpaid'}</Badge>
+          <Badge tone={paid ? 'success' : isPartiallyPaid ? 'amber' : 'error'}>{paid ? t('common.paid') : isPartiallyPaid ? t('finance.partial') : t('common.unpaid')}</Badge>
         )}
         {period && payment && !payment.paid && (
           <>
             <button onClick={() => setPayModalOpen(true)} className="px-3 py-1.5 rounded-full bg-primary text-on-primary text-xs font-semibold">
-              {isPartiallyPaid ? 'Collect rest' : 'Mark paid'}
+              {isPartiallyPaid ? t('finance.collectRest') : t('finance.markPaid')}
             </button>
             {reminderLink && (
-              <a href={reminderLink} target="_blank" rel="noreferrer" aria-label="Send WhatsApp reminder" className="p-1.5 rounded-full bg-success-green/10">
+              <a href={reminderLink} target="_blank" rel="noreferrer" aria-label={t('finance.sendReminder')} className="p-1.5 rounded-full bg-success-green/10">
                 <span className="material-symbols-outlined text-success-green" style={{ fontSize: 18 }}>chat</span>
               </a>
             )}

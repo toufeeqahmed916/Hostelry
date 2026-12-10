@@ -6,6 +6,7 @@ import { isDueYet, isPaymentOverdue } from '../../domain/rentCycle';
 import { buildWhatsAppLink, rentReminderMessage } from '../../utils/whatsapp';
 import { monthName } from '../../utils/format';
 import type { Student } from '../../types';
+import i18n from '../../i18n';
 
 export type RentStatus = 'paid' | 'partial' | 'overdue' | 'unpaid' | 'upcoming' | 'inactive';
 
@@ -21,7 +22,7 @@ export function useStudentPaymentInfo(student: Student, hostelId: string, month:
     mutationFn: (vars: { collected: number; promiseDate: string | null }) =>
       recordPartialPayment(hostelId, student.id, month, year, payment!.amount, vars.collected, todayISO(), vars.promiseDate),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['payments-all', hostelId] }),
-    meta: { successMessage: 'Payment saved' },
+    meta: { successMessage: i18n.t('finance.paymentSaved') },
   });
 
   const overdue = payment ? isPaymentOverdue(student.joinDate, month, year, payment.paid) : false;
@@ -50,8 +51,8 @@ export function useStudentPaymentInfo(student: Student, hostelId: string, month:
 // Same confirmation everywhere a tenant is marked as left.
 export const confirmMarkLeft = (confirm: (o: ConfirmOptions) => Promise<boolean>, name: string) =>
   confirm({
-    title: `Mark ${name} as left?`,
-    message: 'Their payment history stays saved. You can reactivate them any time.',
-    confirmLabel: 'Mark as left',
+    title: i18n.t('tenants.markLeftTitle', { name }),
+    message: i18n.t('tenants.markLeftMessage'),
+    confirmLabel: i18n.t('tenants.markLeft'),
     danger: true,
   });

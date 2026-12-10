@@ -1,6 +1,7 @@
 import { getAllPayments } from './payments';
 import { getAllExpenses } from './expenses';
 import { getAllGuests } from './guests';
+import { monthShort } from '../utils/format';
 
 // ---------- Reports (aggregations, computed from existing tables) ----------
 export const getRevenueTrend = async (
@@ -31,7 +32,7 @@ export const getRevenueTrend = async (
         return ed.getMonth() + 1 === month && ed.getFullYear() === year;
       })
       .reduce((s, e) => s + e.amount, 0);
-    buckets.push({ month, year, label: d.toLocaleDateString('en-GB', { month: 'short' }), collected: rentCollected + guestRevenue, expenses: monthExpenses });
+    buckets.push({ month, year, label: monthShort(month), collected: rentCollected + guestRevenue, expenses: monthExpenses });
   }
   return buckets;
 };

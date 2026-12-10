@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { valueLabel } from '../../i18n/labels';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import AppLayout from '../../components/layout/AppLayout';
 import { StatCard } from '../../components/ui/Field';
@@ -12,6 +14,7 @@ import { formatPKR } from '../../utils/format';
 
 export default function ReportsPage() {
   const { hostel } = useAuth();
+  const { t } = useTranslation();
   const hostelId = hostel!.id;
 
   const trendQ = useQuery({ queryKey: ['revenue-trend', hostelId], queryFn: () => getRevenueTrend(hostelId, 6) });
@@ -37,11 +40,12 @@ export default function ReportsPage() {
 
   const handleExportCsv = () => {
     const rows = [
-      ['Student', 'Room', 'Month', 'Year', 'Amount', 'Status', 'Paid Date'],
-      ...payments.map((p) => [p.studentName ?? '', '', String(p.month), String(p.year), String(p.amount), p.paid ? 'Paid' : 'Unpaid', p.paidDate ?? '']),
+      [t('rooms.tenant'), t('common.room'), t('reports.month'), t('reports.year'), t('common.amount'), t('common.status'), t('reports.paidDate')],
+      ...payments.map((p) => [p.studentName ?? '', '', String(p.month), String(p.year), String(p.amount), p.paid ? t('common.paid') : t('common.unpaid'), p.paidDate ?? '']),
     ];
     const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
+    // The BOM makes Excel open Urdu names correctly.
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -53,35 +57,35 @@ export default function ReportsPage() {
   };
 
   return (
-    <AppLayout title="Reports">
+    <AppLayout title={t('nav.reports')}>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-md">
         <button
           onClick={handleExportCsv}
           className="px-5 py-2.5 bg-primary text-on-primary rounded-full font-label-md text-label-md flex items-center gap-2 w-fit"
         >
           <span className="material-symbols-outlined" style={{ fontSize: 18 }}>download</span>
-          Export rent report (CSV)
+          {t('reports.export')}
         </button>
       </div>
 
       <section className="flex flex-wrap gap-card-gap">
-        <StatCard label="Lifetime collected" value={formatPKR(lifetimeCollected)} icon="payments" accent="text-success-green" />
-        <StatCard label="Lifetime pending" value={formatPKR(lifetimePending)} icon="hourglass_top" accent="text-pending-amber" />
-        <StatCard label="Lifetime expenses" value={formatPKR(lifetimeExpenses)} icon="receipt_long" accent="text-error-red" />
-        <StatCard label="Students unpaid" value={String(unpaidStudents.length)} icon="person_alert" />
+        <StatCard label={t('reports.lifetimeCollected')} value={formatPKR(lifetimeCollected)} icon="payments" accent="text-success-green" />
+        <StatCard label={t('reports.lifetimePending')} value={formatPKR(lifetimePending)} icon="hourglass_top" accent="text-pending-amber" />
+        <StatCard label={t('reports.lifetimeExpenses')} value={formatPKR(lifetimeExpenses)} icon="receipt_long" accent="text-error-red" />
+        <StatCard label={t('reports.tenantsUnpaid')} value={String(unpaidStudents.length)} icon="person_alert" />
       </section>
 
       <section className="bg-surface-card rounded-xl p-md custom-shadow">
-        <h3 className="font-headline-sm text-headline-sm mb-4">Revenue vs expenses — last 6 months</h3>
+        <h3 className="font-headline-sm text-headline-sm mb-4">{t('reports.trendTitle')}</h3>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={trend} barGap={4}>
-              <CartesianGrid vertical={false} stroke="#E5E7EB" />
-              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#444748' }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#444748' }} width={40} />
-              <Tooltip formatter={(v: number) => formatPKR(v)} cursor={{ fill: '#F1EDEC' }} />
-              <Bar dataKey="collected" name="Collected" fill="#000000" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="expenses" name="Expenses" fill="#EF4444" radius={[6, 6, 0, 0]} />
+              <CartesianGrid vertical={false} stroke="rgb(var(--c-border-subtle))" />
+              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'rgb(var(--c-on-surface-variant))' }} />
+              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'rgb(var(--c-on-surface-variant))' }} width={40} />
+              <Tooltip formatter={(v: number) => formatPKR(v)} cursor={{ fill: 'rgb(var(--c-surface-container))' }} />
+              <Bar dataKey="collected" name={t('finance.collected')} fill="rgb(var(--c-primary))" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="expenses" name={t('dashboard.expenses')} fill="rgb(var(--c-accent-red))" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -89,12 +93,12 @@ export default function ReportsPage() {
 
       <section className="grid grid-cols-1 md:grid-cols-2 gap-md">
         <div className="bg-surface-card rounded-xl p-md custom-shadow">
-          <h3 className="font-headline-sm text-headline-sm mb-3">Expense breakdown</h3>
-          {breakdown.length === 0 && <p className="text-body-sm text-on-surface-variant">No expenses recorded yet.</p>}
+          <h3 className="font-headline-sm text-headline-sm mb-3">{t('reports.breakdown')}</h3>
+          {breakdown.length === 0 && <p className="text-body-sm text-on-surface-variant">{t('reports.noExpenses')}</p>}
           <ul className="divide-y divide-border-subtle">
             {breakdown.map((b) => (
               <li key={b.category} className="flex items-center justify-between py-2.5">
-                <span className="text-body-sm">{b.category}</span>
+                <span className="text-body-sm">{valueLabel('expenseCategory', b.category)}</span>
                 <span className="font-semibold text-body-sm text-error-red">{formatPKR(b.amount)}</span>
               </li>
             ))}
@@ -102,14 +106,14 @@ export default function ReportsPage() {
         </div>
 
         <div className="bg-surface-card rounded-xl p-md custom-shadow">
-          <h3 className="font-headline-sm text-headline-sm mb-3">Students with unpaid rent</h3>
-          {unpaidStudents.length === 0 && <p className="text-body-sm text-on-surface-variant">Everyone's paid up. 🎉</p>}
+          <h3 className="font-headline-sm text-headline-sm mb-3">{t('reports.unpaidTitle')}</h3>
+          {unpaidStudents.length === 0 && <p className="text-body-sm text-on-surface-variant">{t('reports.allPaid')}</p>}
           <ul className="divide-y divide-border-subtle">
             {unpaidStudents.map((s) => (
               <li key={s.id} className="flex items-center justify-between py-2.5">
                 <div>
                   <p className="text-body-sm font-medium">{s.name}</p>
-                  <p className="text-xs text-on-surface-variant">{s.roomName ?? '—'} · Bed {s.bed}</p>
+                  <p className="text-xs text-on-surface-variant">{s.roomName ?? '—'} · {t('tenants.bedLabel', { bed: s.bed })}</p>
                 </div>
                 <span className="font-semibold text-body-sm">{formatPKR(s.rent)}</span>
               </li>
