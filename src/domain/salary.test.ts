@@ -6,7 +6,7 @@ describe('peshgi deduction', () => {
     expect(computeSalaryPayout(25000, [], 'Aslam')).toEqual({
       advanceTotal: 0,
       netAmount: 25000,
-      description: 'Salary — Aslam',
+      description: 'Salary for Aslam',
     });
   });
 
@@ -14,7 +14,7 @@ describe('peshgi deduction', () => {
     const r = computeSalaryPayout(25000, [{ amount: 5000 }, { amount: 3000 }], 'Aslam');
     expect(r.advanceTotal).toBe(8000);
     expect(r.netAmount).toBe(17000);
-    expect(r.description).toBe('Salary — Aslam (Rs 8000 advance deducted)');
+    expect(r.description).toBe('Salary for Aslam (Rs 8000 advance taken off)');
   });
 
   it('never pays a negative amount when advances exceed salary', () => {

@@ -3,7 +3,9 @@ import { isMissingInDatabase, throwIfError, todayISO } from './errors';
 import { getAllStudents } from './tenants';
 import { applyCollection, newMonthAmount } from '../domain/payments';
 import { dueMonthsSinceJoining } from '../domain/rentCycle';
-import type { Payment } from '../types';
+import i18n from '../i18n';
+import { compressImage } from '../utils/image';
+import type { Payment, PayMode } from '../types';
 
 const mapPayment = (p: any): Payment => ({
   id: p.id,
@@ -18,6 +20,9 @@ const mapPayment = (p: any): Payment => ({
   rolledForward: !!p.rolled_forward,
   promiseDate: p.promise_date ?? null,
   paidDate: p.paid_date,
+  payMode: p.pay_mode ?? null,
+  tid: p.tid ?? null,
+  proofPath: p.proof_path ?? null,
   createdAt: p.created_at,
 });
 
@@ -75,8 +80,17 @@ export const markPaymentPaid = async (paymentId: string, paid: boolean, amount?:
   throwIfError(error);
 };
 
+// How the money came in (Phase 4). All optional.
+export interface PaymentDetails {
+  mode?: PayMode | null;
+  tid?: string | null;
+  proof?: File | null; // screenshot; needs the organization id for its folder
+  organizationId?: string | null;
+}
+
 // Records a partial or full collection for a month. `paid` only becomes
 // true once the full amount is collected; the shortfall rolls forward.
+// `collectedAmount` is the month's TOTAL collected so far.
 export const recordPartialPayment = async (
   hostelId: string,
   studentId: string,
@@ -85,16 +99,56 @@ export const recordPartialPayment = async (
   amount: number,
   collectedAmount: number,
   paidDate: string,
-  promiseDate?: string | null
-) => {
+  promiseDate?: string | null,
+  details: PaymentDetails = {}
+): Promise<string | undefined> => {
   const { paid } = applyCollection(amount, collectedAmount);
   const existing = await getPaymentForMonth(hostelId, studentId, month, year);
-  const payload = { paid, paid_amount: collectedAmount, paid_date: paidDate, promise_date: promiseDate ?? null };
+  const base = { paid, paid_amount: collectedAmount, paid_date: paidDate, promise_date: promiseDate ?? null };
 
-  const { error } = existing
-    ? await supabase.from('payments').update(payload).eq('id', existing.id)
-    : await supabase.from('payments').insert({ hostel_id: hostelId, student_id: studentId, month, year, amount, ...payload });
+  let paymentId = existing?.id;
+  if (existing) {
+    const { error } = await supabase.from('payments').update(base).eq('id', existing.id);
+    throwIfError(error);
+  } else {
+    const { data, error } = await supabase
+      .from('payments')
+      .insert({ hostel_id: hostelId, student_id: studentId, month, year, amount, ...base })
+      .select('id')
+      .single();
+    throwIfError(error);
+    paymentId = data?.id;
+  }
+  if (paymentId) await savePaymentDetails(paymentId, details);
+  return paymentId;
+};
+
+// Mode, TID and screenshot are saved separately so the payment itself is
+// never lost if the screenshot upload fails on a weak signal, or if
+// migration 0009 hasn't been run yet.
+const savePaymentDetails = async (paymentId: string, d: PaymentDetails) => {
+  const extra: Record<string, unknown> = {};
+  if (d.mode) extra.pay_mode = d.mode;
+  if (d.tid?.trim()) extra.tid = d.tid.trim();
+  if (d.proof && d.organizationId) {
+    const file = await compressImage(d.proof);
+    const ext = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : 'jpg';
+    const path = `${d.organizationId}/payments/${paymentId}-${Date.now()}.${ext}`;
+    const { error: upErr } = await supabase.storage.from('payment-proofs').upload(path, file, { contentType: file.type, upsert: false });
+    if (upErr) throw new Error(i18n.t('payment.proofFailed'));
+    extra.proof_path = path;
+  }
+  if (Object.keys(extra).length === 0) return;
+  const { error } = await supabase.from('payments').update(extra).eq('id', paymentId);
+  if (error && isMissingInDatabase(error)) return; // migration 0009 not run yet
   throwIfError(error);
+};
+
+// Short-lived link to view a payment screenshot (private bucket).
+export const getProofUrl = async (path: string): Promise<string | null> => {
+  const { data, error } = await supabase.storage.from('payment-proofs').createSignedUrl(path, 600);
+  if (error) return null;
+  return data?.signedUrl ?? null;
 };
 
 // Creates a month's rent row, folding in any unpaid balance from earlier

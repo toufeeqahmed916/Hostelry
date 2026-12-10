@@ -9,6 +9,7 @@ export const allBedsForRoom = (bedCount: number): string[] =>
   Array.from({ length: bedCount }, (_, i) => bedLabel(i));
 
 export interface Occupant {
+  id: string;
   bed: string;
   type: 'student' | 'guest';
   name: string;
@@ -19,11 +20,11 @@ export interface Occupant {
 // vice versa) while they're checked in.
 export const occupantsForRoom = (
   roomId: string,
-  students: { roomId: string; bed: string; name: string; active: boolean }[],
-  guests: { roomId: string; bed: string; name: string; active: boolean }[]
+  students: { id: string; roomId: string; bed: string; name: string; active: boolean }[],
+  guests: { id: string; roomId: string; bed: string; name: string; active: boolean }[]
 ): Occupant[] => [
-  ...students.filter((s) => s.roomId === roomId && s.active).map((s) => ({ bed: s.bed, type: 'student' as const, name: s.name })),
-  ...guests.filter((g) => g.roomId === roomId && g.active).map((g) => ({ bed: g.bed, type: 'guest' as const, name: g.name })),
+  ...students.filter((s) => s.roomId === roomId && s.active).map((s) => ({ id: s.id, bed: s.bed, type: 'student' as const, name: s.name })),
+  ...guests.filter((g) => g.roomId === roomId && g.active).map((g) => ({ id: g.id, bed: g.bed, type: 'guest' as const, name: g.name })),
 ];
 
 // Beds available to assign in a room, optionally keeping one bed

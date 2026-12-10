@@ -55,7 +55,36 @@ export interface Student {
   leftMonth?: number | null;
   leftYear?: number | null;
   payMethod: 'Cash' | 'Easypaisa' | 'Bank';
+  // Language for this tenant's WhatsApp reminders; null = owner's app language.
+  reminderLanguage?: 'en' | 'ur' | 'roman' | null;
   notes?: string;
+  // Profile (migration 0010). Photos are paths in the private tenant-docs bucket.
+  fatherName?: string | null;
+  guardianPhone?: string | null;
+  homeAddress?: string | null;
+  institute?: string | null;
+  emergencyName?: string | null;
+  emergencyPhone?: string | null;
+  photoPath?: string | null;
+  cnicFrontPath?: string | null;
+  cnicBackPath?: string | null;
+  createdAt: string;
+}
+
+export type StudentProfile = Pick<
+  Student,
+  'fatherName' | 'guardianPhone' | 'homeAddress' | 'institute' | 'emergencyName' | 'emergencyPhone' | 'photoPath' | 'cnicFrontPath' | 'cnicBackPath'
+>;
+
+// Security deposit ledger (migration 0010).
+export interface DepositEntry {
+  id: string;
+  hostelId: string;
+  studentId: string;
+  kind: 'received' | 'deducted' | 'refunded';
+  amount: number;
+  reason?: string | null;
+  entryDate: string;
   createdAt: string;
 }
 
@@ -74,8 +103,15 @@ export interface Payment {
   rolledForward: boolean; // true once this row's shortfall has been rolled into a later month
   promiseDate?: string | null; // date the student promised to pay the rest, if partial
   paidDate?: string | null;
+  payMode?: PayMode | null; // how it was paid (migration 0009)
+  tid?: string | null; // JazzCash / Easypaisa / bank transaction id
+  proofPath?: string | null; // screenshot in the payment-proofs bucket
   createdAt: string;
 }
+
+// Cash first: most rent in Pakistan is still paid in cash.
+export const PAY_MODES = ['cash', 'jazzcash', 'easypaisa', 'bank', 'raast', 'other'] as const;
+export type PayMode = (typeof PAY_MODES)[number];
 
 export interface Expense {
   id: string;

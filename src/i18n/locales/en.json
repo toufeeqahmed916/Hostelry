@@ -44,7 +44,11 @@
     "retry": "Try again",
     "send": "Send",
     "sending": "Sending…",
-    "saveChanges": "Save changes"
+    "saveChanges": "Save changes",
+    "done": "Done",
+    "remove": "Remove",
+    "notSet": "Not set",
+    "next": "Next"
   },
   "roles": {
     "owner": "Owner",
@@ -78,9 +82,9 @@
   "errors": {
     "offline": "No internet connection. Check your signal and try again.",
     "duplicate": "This record already exists.",
-    "linked": "This is still linked to other records, so it cannot be removed.",
-    "permission": "You do not have permission to do this.",
-    "sessionEnded": "Your session has ended. Please sign in again.",
+    "linked": "This is still used by other records, so it can't be deleted.",
+    "permission": "You are not allowed to do this.",
+    "sessionEnded": "You were signed out. Please sign in again.",
     "generic": "Something went wrong. Please try again."
   },
   "crash": {
@@ -92,14 +96,29 @@
     "reload": "Reload"
   },
   "payment": {
-    "recordTitle": "Record payment — {{name}}",
+    "recordTitle": "Collect rent from {{name}}",
     "amountDue": "Amount due",
-    "includesCarried": "Includes {{amount}} carried over from a previous month",
-    "collectedNow": "Amount collected now (Rs)",
-    "remainderRolls": "{{amount}} will remain unpaid and roll into next month's due amount.",
-    "promiseDate": "Promise to pay by (optional)",
-    "savePartial": "Save Partial Payment",
-    "markFullyPaid": "Mark Fully Paid"
+    "includesCarried": "Includes {{amount}} left over from last month",
+    "collectedNow": "Amount received now (Rs)",
+    "remainderRolls": "{{amount}} is still left. It will be added to next month's rent.",
+    "promiseDate": "Will pay the rest by (optional)",
+    "savePartial": "Save part payment",
+    "markFullyPaid": "Mark as fully paid",
+    "mode": "Paid by",
+    "tid": "Transaction ID (TID)",
+    "tidPlaceholder": "Example: 012345678901",
+    "proof": "Screenshot (optional)",
+    "addProof": "Add payment screenshot",
+    "proofTooBig": "This file is too big. Choose a file under 10 MB.",
+    "proofFailed": "Payment saved, but the screenshot did not upload. Check your signal and try again.",
+    "modes": {
+      "cash": "Cash",
+      "jazzcash": "JazzCash",
+      "easypaisa": "Easypaisa",
+      "bank": "Bank",
+      "raast": "Raast",
+      "other": "Other"
+    }
   },
   "validation": {
     "phoneRequired": "Phone number is required",
@@ -107,7 +126,7 @@
     "cnicRequired": "CNIC is required",
     "cnicInvalid": "CNIC must be {{digits}} digits, like {{example}}",
     "notNumber": "{{label}} must be a number",
-    "wholeRupees": "{{label}} must be in whole rupees",
+    "wholeRupees": "{{label}} must be in whole rupees (no paisa)",
     "negative": "{{label}} cannot be negative",
     "moreThanZero": "{{label}} must be more than 0",
     "tooMuch": "{{label}} cannot be more than {{max}}",
@@ -116,10 +135,8 @@
     "futureDate": "{{label}} cannot be in the future"
   },
   "settings": {
-    "appearance": "Language & display",
-    "myLanguage": "My language",
-    "staffLanguage": "Default language for my staff",
-    "staffLanguageHint": "New wardens and managers see the app in this language until they choose their own.",
+    "appearance": "Language and theme",
+    "myLanguage": "Language",
     "theme": "Theme",
     "light": "Light",
     "dark": "Dark",
@@ -127,7 +144,7 @@
     "saved": "Saved"
   },
   "profile": {
-    "title": "Profile & settings",
+    "title": "Profile and settings",
     "saved": "Profile saved",
     "edit": "Edit profile",
     "ownerName": "Owner name",
@@ -138,36 +155,53 @@
     "terms": "Terms of Service",
     "privacy": "Privacy Policy",
     "account": "Account",
-    "resetSent": "Check your email — we sent a password reset link.",
+    "resetSent": "Check your email. We sent you a link to reset your password.",
     "changePassword": "Change password",
-    "resetConfirm": "We'll email a password reset link to {{email}}.",
+    "resetConfirm": "We will send a password reset link to {{email}}.",
     "logOut": "Log out",
     "logOutConfirm": "You can log back in anytime with the same email and password.",
-    "yesLogOut": "Yes, log out"
+    "yesLogOut": "Yes, log out",
+    "details": "Personal details",
+    "addDetails": "Add details",
+    "empty": "No details yet. Add father's name, guardian, CNIC pictures and more.",
+    "editTitle": "Details of {{name}}",
+    "fatherName": "Father's name",
+    "guardianPhone": "Guardian's phone",
+    "institute": "College / university / office",
+    "institutePlaceholder": "Example: Punjab University",
+    "homeAddress": "Home address",
+    "emergency": "Emergency contact",
+    "emergencyName": "Emergency contact name",
+    "emergencyPhone": "Emergency phone",
+    "photo": "Photo",
+    "cnicFront": "CNIC front",
+    "cnicBack": "CNIC back",
+    "uploadFailed": "The picture did not upload. Check your signal and try again.",
+    "needsUpdate": "This needs a database update first. Please contact support."
   },
   "pending": {
-    "title": "Account pending activation",
-    "body": "Hi {{name}}! Your account for <b>{{hostel}}</b> hasn't been activated yet. Please contact support on WhatsApp so we can confirm your access."
+    "title": "Your account is not active yet",
+    "body": "Hi {{name}}! Your account for <b>{{hostel}}</b> is not active yet. Please message us on WhatsApp and we will turn it on."
   },
   "welcome": {
     "fillBoth": "Please fill in your name and hostel name.",
     "done": "All set! Welcome to Hostelry",
     "title": "Welcome to Hostelry!",
-    "subtitle": "Let's get your hostel set up — this only takes a moment.",
+    "subtitle": "Let's set up your hostel. It only takes a minute.",
     "yourName": "Your name",
-    "namePlaceholder": "e.g. Ahmed Khan",
-    "hostelPlaceholder": "e.g. Al-Madina Boys Hostel",
+    "namePlaceholder": "Example: Ahmed Khan",
+    "hostelPlaceholder": "Example: Al Madina Boys Hostel",
     "phoneOptional": "Phone (optional)",
     "settingUp": "Setting up…",
     "start": "Get started"
   },
   "login": {
-    "salesMessage": "Hi! I'm interested in buying Hostelry for my hostel. Can you tell me more about pricing and how to get started?",
+    "salesMessage": "Hi! I want Hostelry for my hostel. Please tell me the price and how to start.",
     "typeEmailFirst": "Type your email above first, then tap \"Forgot?\" again.",
     "resetTitle": "Reset your password?",
     "resetMessage": "We will email a reset link to {{email}}.",
     "sendLink": "Send link",
-    "resetSent": "If an account exists for this email, we've sent a password reset link. Check your inbox and spam folder.",
+    "resetSent": "If this email has an account, we sent a reset link. Check your inbox and spam folder.",
     "tagline": "Manage your hostel with ease",
     "email": "EMAIL",
     "emailPlaceholder": "Enter your registered email",
@@ -177,104 +211,106 @@
     "hidePassword": "Hide password",
     "signingIn": "Signing in…",
     "signIn": "Sign in",
-    "noAccount": "Don't have an account? Get yours now.",
+    "noAccount": "No account yet? Get one now.",
     "chatWhatsApp": "Chat on WhatsApp"
   },
   "auth": {
     "errors": {
       "wrongPassword": "Wrong email or password. Please try again.",
-      "notConfirmed": "This account is not confirmed yet. Contact support.",
-      "tooMany": "Too many attempts. Please wait a bit and try again."
+      "notConfirmed": "This account is not ready yet. Please contact support.",
+      "tooMany": "Too many tries. Please wait a little and try again."
     }
   },
   "more": {
     "staffDesc": "Salaries and advances (peshgi)",
     "guestsDesc": "Short stays and check-outs",
-    "reportsDesc": "Revenue, occupancy & trends",
-    "historyDesc": "Full activity log",
+    "reportsDesc": "Income, beds used and trends",
+    "historyDesc": "Everything that happened",
     "settingsDesc": "Your account, language and theme",
-    "supportDesc": "Contact us with an issue",
-    "faqsDesc": "Common questions answered"
+    "supportDesc": "Tell us about a problem",
+    "faqsDesc": "Answers to common questions",
+    "manage": "Manage",
+    "accountHelp": "Account and help"
   },
   "support": {
     "whatsappMessage": "Hi! I need help with my Hostelry account.",
     "formTitle": "Send us a message",
-    "formSubtitle": "We'll get back to you at your registered email.",
+    "formSubtitle": "We will reply to your email.",
     "subject": "Subject",
-    "subjectPlaceholder": "Summary of your issue",
+    "subjectPlaceholder": "What is the problem?",
     "description": "Description",
-    "descriptionPlaceholder": "Please describe your issue in detail",
+    "descriptionPlaceholder": "Tell us what happened",
     "submit": "Submit request",
-    "opensEmail": "Opens your email app addressed to {{email}}.",
+    "opensEmail": "This opens your email app, addressed to {{email}}.",
     "quickActions": "Quick actions",
     "whatsapp": "WhatsApp support",
     "repliesFast": "Usually replies fast",
     "emailSubject": "Hostelry support",
     "email": "Email support",
     "quickAnswer": "Looking for a quick answer?",
-    "quickAnswerBody": "Most common questions — rent due dates, payments, staff, rooms — are already answered in our FAQ.",
+    "quickAnswerBody": "Most questions about rent dates, payments, staff and rooms are already answered in Help & FAQs.",
     "browseFaqs": "Browse Help & FAQs"
   },
   "faq": {
     "chatTitle": "Chat with us on WhatsApp",
     "chatSubtitle": "Get help directly, usually replies fast",
-    "title": "Frequently asked questions",
+    "title": "Common questions",
     "items": {
       "addTenant": {
         "q": "How do I add a new tenant?",
-        "a": "Go to Tenants and tap \"Add\". Pick a room and bed, set the monthly rent and join date, and save — their rent cycle starts automatically from the join date."
+        "a": "Go to Tenants and tap \"Add\". Pick a room and bed, enter the monthly rent and join date, then save. Their rent starts from the join date."
       },
       "editTenant": {
         "q": "How do I edit a tenant's details?",
-        "a": "Open the tenant from the Tenants list and tap Edit to update their name, room, bed, rent, or contact info."
+        "a": "Open the tenant from the Tenants list and tap Edit. You can change their name, room, bed, rent or phone."
       },
       "markPaid": {
         "q": "How do I mark rent as paid?",
-        "a": "From the Tenants or Money page, use \"Mark paid\" on that tenant's row. If they have only paid part of the amount, save it as a partial payment; the rest moves to next month."
+        "a": "On the Dashboard, Tenants or Money page, tap \"Mark paid\" for that tenant. If they paid only part, save it as a part payment. The rest moves to next month."
       },
       "dueDate": {
-        "q": "How does the monthly rent due date work?",
-        "a": "Each tenant's due day matches the day they joined — someone who joined on the 20th is due on the 20th every month."
+        "q": "When is rent due each month?",
+        "a": "Rent is due on the same day the tenant joined. If someone joined on the 20th, their rent is due on the 20th every month."
       },
       "changeRent": {
         "q": "What happens if I change a tenant's rent?",
-        "a": "Future months use the new rent. If the current month is still unpaid, it updates immediately too — paid and past months keep their original amount."
+        "a": "New rent is used from now on. If this month is not paid yet, it changes too. Paid and past months stay the same."
       },
       "checkout": {
         "q": "What happens when a tenant leaves?",
-        "a": "Marking a tenant as \"left\" keeps their full rent history — it only stops new rent from being added. You can reactivate them any time."
+        "a": "When you mark a tenant as \"left\", their full rent history stays saved. New rent just stops. You can make them active again any time."
       },
       "salary": {
         "q": "How does staff salary work?",
-        "a": "Each staff member has a monthly salary you mark as paid from the Staff page. You can also record advances (peshgi), which are taken out of their next salary."
+        "a": "Each staff member has a monthly salary. Mark it as paid on the Staff page. You can also give an advance (peshgi), which is taken out of their next salary."
       },
       "reminder": {
         "q": "How do I send a WhatsApp rent reminder?",
-        "a": "On an unpaid tenant's row, tap the WhatsApp icon — it opens a ready-made reminder to their saved phone number."
+        "a": "Tap the WhatsApp button next to an unpaid tenant. A ready message opens for their phone number. On the Dashboard, \"Remind all\" sends them one by one."
       },
       "editRoom": {
         "q": "Can I edit a room after creating it?",
-        "a": "Yes — open the room from Rooms and change its name, floor, type, or bed count any time."
+        "a": "Yes. Open the room in Rooms and change its name, floor, type or number of beds any time."
       },
       "deleteRoom": {
         "q": "What happens if I delete a room?",
-        "a": "You can't delete a room that still has tenants or guests in it — move them first. Once it is empty, deleting it is permanent."
+        "a": "You can only delete an empty room. Move tenants and guests out first. A deleted room cannot be brought back."
       },
       "internet": {
         "q": "Do I need internet to use this app?",
-        "a": "Yes — your data is saved online, so you need an internet connection. Mobile data is enough."
+        "a": "Yes. Your data is saved online, so you need internet. Mobile data is enough."
       },
       "backup": {
         "q": "Is my data backed up?",
-        "a": "Yes — everything (tenants, rent, expenses, staff) is stored safely online. There is nothing to back up by hand."
+        "a": "Yes. Everything (tenants, rent, expenses, staff) is saved safely online. You do not need to back up anything yourself."
       },
       "forgotPassword": {
-        "q": "I forgot my password — what do I do?",
-        "a": "On the sign-in page tap \"Forgot?\", or go to More → Settings → Change password. We will email you a reset link."
+        "q": "I forgot my password. What do I do?",
+        "a": "On the sign in page tap \"Forgot?\", or go to More → Settings → Change password. We will email you a reset link."
       },
       "devices": {
         "q": "Can I use the app on more than one device?",
-        "a": "Yes. Sign in from any phone, tablet, or computer with the same email and password."
+        "a": "Yes. Sign in on any phone, tablet or computer with the same email and password."
       }
     }
   },
@@ -294,19 +330,19 @@
     "addRoom": "Add room",
     "greeting": "Assalam o Alaikum!",
     "greetingName": "Assalam o Alaikum, {{name}}!",
-    "subtitle": "Here's what's happening at {{hostel}} today.",
+    "subtitle": "Here is what is happening at {{hostel}} today.",
     "yourHostel": "your hostel",
-    "totalRevenue": "Total revenue",
+    "totalRevenue": "Total income",
     "income": "Income",
-    "inclGuests": "incl. {{amount}} from guests",
+    "inclGuests": "including {{amount}} from guests",
     "expenses": "Expenses",
     "netProfit": "Net profit",
     "pendingRent": "Pending rent",
-    "occupancy": "Occupancy",
-    "bedsUsed": "{{used}}/{{total}} beds",
+    "occupancy": "Beds used",
+    "bedsUsed": "{{used}} of {{total}} beds",
     "quickActions": "Quick actions",
     "recentActivity": "Recent activity",
-    "noActivity": "Nothing yet — activity will show up here as you use the app."
+    "noActivity": "Nothing yet. Your work will show up here as you use the app."
   },
   "activity": {
     "paidRent": "{{name}} paid rent",
@@ -341,30 +377,30 @@
     "deleteExpenseTitle": "Delete this expense?",
     "deleteExpenseMessage": "{{what}}. This cannot be undone.",
     "record": "Record",
-    "monthlyRentCount_one": "Monthly rent — {{count}} tenant",
-    "monthlyRentCount_other": "Monthly rent — {{count}} tenants",
+    "monthlyRentCount_one": "Monthly rent ({{count}} tenant)",
+    "monthlyRentCount_other": "Monthly rent ({{count}} tenants)",
     "incomeOverview": "Income overview",
     "expenseOverview": "Expense overview",
     "totalInvoiced": "Total billed",
     "totalExpenses": "Total expenses",
     "collected": "Collected",
-    "outstanding": "Outstanding",
+    "outstanding": "Still owed",
     "rentIncome": "Rent income",
     "ofInvoiced": "of {{amount}} billed to tenants",
     "guestIncome": "Guest income",
-    "guestStays_one": "{{count}} stay · paid upfront",
-    "guestStays_other": "{{count}} stays · paid upfront",
-    "guestStaysHeader_one": "Guest stays — {{count}} guest",
-    "guestStaysHeader_other": "Guest stays — {{count}} guests",
+    "guestStays_one": "{{count}} stay · paid in advance",
+    "guestStays_other": "{{count}} stays · paid in advance",
+    "guestStaysHeader_one": "Guest stays ({{count}} guest)",
+    "guestStaysHeader_other": "Guest stays ({{count}} guests)",
     "dayStay_one": "{{count}} day stay",
-    "dayStay_other": "{{count}} day stay",
+    "dayStay_other": "{{count}} days stay",
     "checkedOut": "Checked out",
     "noIncomeTitle": "No income yet",
     "noIncome": "No income records for {{period}}.",
     "noExpensesTitle": "No expenses",
     "noExpenses": "No expenses recorded for {{period}}.",
     "paymentSaved": "Payment saved",
-    "lifetimeTotal": "Lifetime total",
+    "lifetimeTotal": "Total so far",
     "paidOn": "Paid {{date}}",
     "collectedSoFar": "{{amount}} collected so far",
     "notPaidYet": "Not paid yet",
@@ -411,7 +447,6 @@
     }
   },
   "whatsapp": {
-    "rentReminder": "Assalam o Alaikum {{name}},\n\nYour rent of {{amount}} for {{month}} is due. Please pay at your earliest convenience.\n\nJazakAllah Khair.",
     "guestStay_one": "Assalam o Alaikum {{name}},\n\nThank you for staying with us for {{count}} day! Your payment of {{amount}} has been received in full.\n\nWe hope you have a pleasant stay. JazakAllah Khair.",
     "guestStay_other": "Assalam o Alaikum {{name}},\n\nThank you for staying with us for {{count}} days! Your payment of {{amount}} has been received in full.\n\nWe hope you have a pleasant stay. JazakAllah Khair."
   },
@@ -419,13 +454,13 @@
     "occupiedShort": "FULL",
     "leftOn": "Left {{date}}",
     "markLeftTitle": "Mark {{name}} as left?",
-    "markLeftMessage": "Their payment history stays saved. You can reactivate them any time.",
+    "markLeftMessage": "Their payment history stays saved. You can make them active again any time.",
     "markLeft": "Mark as left",
-    "reactivate": "Reactivate",
+    "reactivate": "Make active again",
     "noRoom": "No room",
-    "perMonth": "{{amount}}/mo",
+    "perMonth": "{{amount}}/month",
     "joinedOn": "Joined {{date}}",
-    "partialLine": "{{paid}} paid of {{total}} — {{left}} remaining",
+    "partialLine": "{{paid}} paid of {{total}}, {{left}} left",
     "promised": "promised {{date}}",
     "bedLabel": "Bed {{bed}}",
     "actionsFor": "Actions for {{name}}",
@@ -444,16 +479,16 @@
     "selectRoom": "Select room",
     "addRoomFirst": "Add a room first.",
     "selectBed": "Select bed",
-    "roomFull": "This room is full — pick another room or free up a bed.",
+    "roomFull": "This room is full. Pick another room or free a bed.",
     "monthlyRentRs": "Monthly rent (Rs)",
     "markedLeft": "Marked as left",
-    "reactivated": "Tenant reactivated",
+    "reactivated": "Tenant is active again",
     "profile": "Tenant profile",
-    "notFound": "This tenant wasn't found (they may have been removed).",
+    "notFound": "We could not find this tenant. They may have been removed.",
     "backToList": "Back to tenants",
     "nextDue": "Next rent due: {{date}}",
     "recorded": "Recorded",
-    "noPhone": "No phone on file",
+    "noPhone": "No phone number saved",
     "notDueYet": "Not due yet",
     "paymentHistory": "Payment history",
     "noPayments": "No payment records yet.",
@@ -473,7 +508,10 @@
     "emptyTitle": "No tenants yet",
     "emptyMessage": "Add your first tenant to start tracking rent. Their rent is due on the day they joined, every month.",
     "noneInFilter": "No tenants in \"{{filter}}\".",
-    "roomBed": "Room / bed"
+    "roomBed": "Room and bed",
+    "reminderLanguage": "Reminder language",
+    "reminderLanguageHint": "Language of this tenant's WhatsApp reminders.",
+    "cnic": "CNIC"
   },
   "rooms": {
     "added": "Room added",
@@ -502,7 +540,7 @@
     "empty": "Empty",
     "guest": "Guest",
     "editTitle": "Edit room",
-    "namePlaceholder": "e.g. Room 101",
+    "namePlaceholder": "Example: Room 101",
     "beds": "Beds",
     "floor": "Floor",
     "floorHint": "0 = ground floor",
@@ -510,10 +548,10 @@
     "branch": "Branch",
     "branchPlaceholder": "Main branch",
     "notesOptional": "Notes (optional)",
-    "tooFewBeds_one": "More people live here than {{count}} bed allows — add beds or move someone out first.",
-    "tooFewBeds_other": "More people live here than {{count}} beds allow — add beds or move someone out first.",
+    "tooFewBeds_one": "Only {{count}} bed is too few for the people living here. Add beds or move someone out first.",
+    "tooFewBeds_other": "{{count}} beds are too few for the people living here. Add beds or move someone out first.",
     "detail": "Room",
-    "notFound": "This room doesn't exist (it may have been deleted).",
+    "notFound": "We could not find this room. It may have been deleted.",
     "backToList": "Back to rooms",
     "editFromList": "Edit (from the rooms list)",
     "deleteRoom": "Delete room",
@@ -545,17 +583,17 @@
     "days_other": "{{count}} days",
     "dailyRateRs": "Daily rate (Rs)",
     "numberOfDays": "Number of days",
-    "totalNote": "Total: {{amount}} — counted in this month's income, because guests pay in full at check-in.",
+    "totalNote": "Total: {{amount}}. Guests pay the full amount when they arrive, so it counts in this month's income.",
     "checkedOutToast": "Guest checked out",
     "deleted": "Guest record deleted",
     "checkoutTitle": "Check out {{name}}?",
     "checkoutMessage": "This frees up their bed.",
     "checkout": "Check out",
     "deleteTitle": "Delete guest record",
-    "deleteMessage": "This permanently removes the record and its income. It cannot be undone.",
+    "deleteMessage": "This deletes the record and its income for good. You cannot undo this.",
     "noPhone": "This guest has no phone number saved.",
     "profile": "Guest",
-    "notFound": "This guest record wasn't found.",
+    "notFound": "We could not find this guest record.",
     "backToList": "Back to guests",
     "overdueBy_one": "Checkout overdue by {{count}} day",
     "overdueBy_other": "Checkout overdue by {{count}} days",
@@ -589,14 +627,14 @@
     "advanceRecorded": "Advance recorded",
     "removed": "Staff member removed",
     "undoTitle": "Undo this salary payment?",
-    "undoMessage": "This removes the payment and its expense record, and brings back any advances that were deducted.",
+    "undoMessage": "This removes the payment and its expense, and brings back any advance that was taken off.",
     "undoPayment": "Undo payment",
     "removeTitle": "Remove {{name}} from staff?",
     "removeMessage": "Their salary and advance history is kept. This only takes them off the active list.",
     "remove": "Remove",
     "advance": "Advance",
     "profile": "Staff member",
-    "notFound": "This staff member wasn't found (they may have been removed).",
+    "notFound": "We could not find this staff member. They may have been removed.",
     "backToList": "Back to staff",
     "pendingAdvance": "{{amount}} advance pending",
     "pendingAdvanceHint": "Will be taken out of the next salary automatically",
@@ -615,23 +653,23 @@
     "month": "Month",
     "year": "Year",
     "paidDate": "Paid date",
-    "export": "Download rent report (Excel/CSV)",
+    "export": "Download rent report (Excel)",
     "lifetimeCollected": "Collected (all time)",
     "lifetimePending": "Pending (all time)",
     "lifetimeExpenses": "Expenses (all time)",
     "tenantsUnpaid": "Tenants unpaid",
-    "trendTitle": "Income vs expenses — last 6 months",
+    "trendTitle": "Income and expenses (last 6 months)",
     "breakdown": "Expense breakdown",
     "noExpenses": "No expenses recorded yet.",
     "unpaidTitle": "Tenants with unpaid rent",
-    "allPaid": "Everyone's paid up. 🎉"
+    "allPaid": "Everyone has paid. 🎉"
   },
   "history": {
     "yesterday": "Yesterday",
     "daysAgo_one": "{{count}} day ago",
     "daysAgo_other": "{{count}} days ago",
     "emptyTitle": "No activity yet",
-    "emptyMessage": "Everything you do — adding tenants, marking rent paid, adding expenses — will show up here."
+    "emptyMessage": "Everything you do, like adding tenants, collecting rent and adding expenses, will show up here."
   },
   "notifications": {
     "allClear": "All clear!",
@@ -643,5 +681,213 @@
     "checkoutTomorrow": "Check-out is tomorrow",
     "unpaidRent": "Unpaid rent",
     "unpaidSalaries": "Unpaid salaries"
+  },
+  "dues": {
+    "title": "Who owes",
+    "thisMonth": "Rent · {{month}}",
+    "collected": "Collected",
+    "pending": "Still pending",
+    "collectedPct": "{{pct}}% collected so far",
+    "overdue": "Overdue",
+    "today": "Due today",
+    "next7": "Next 7 days",
+    "daysLate_one": "{{count}} day late",
+    "daysLate_other": "{{count}} days late",
+    "dueToday": "Due today",
+    "dueIn_one": "In {{count}} day · {{date}}",
+    "dueIn_other": "In {{count}} days · {{date}}",
+    "bed": "Bed {{bed}}",
+    "paidSoFar": "{{amount}} paid so far",
+    "call": "Call",
+    "whatsapp": "WhatsApp",
+    "remindAll": "Remind all ({{count}})",
+    "queueTitle": "Send WhatsApp reminders",
+    "queueProgress": "{{current}} of {{total}}",
+    "openWhatsApp": "Open WhatsApp",
+    "previous": "Back",
+    "skip": "Skip",
+    "noPhone": "No phone number saved for this tenant.",
+    "queueDone": "All reminders done",
+    "queueSent_one": "{{count}} WhatsApp chat opened.",
+    "queueSent_other": "{{count}} WhatsApp chats opened.",
+    "empty": {
+      "overdue": "Nobody is late. Well done!",
+      "today": "Nobody is due today.",
+      "upcoming": "No rent due in the next 7 days."
+    },
+    "pendingFrom_one": "From {{count}} tenant",
+    "pendingFrom_other": "From {{count}} tenants",
+    "allClear": "Everyone has paid"
+  },
+  "accounts": {
+    "title": "Payment accounts",
+    "hint": "Tenants see these in every WhatsApp reminder. Leave blank what you do not use.",
+    "jazzcashNumber": "JazzCash number",
+    "easypaisaNumber": "Easypaisa number",
+    "accountName": "Account name",
+    "bankName": "Bank name",
+    "iban": "IBAN",
+    "accountTitle": "Account title",
+    "raastId": "Raast ID",
+    "raastHint": "Usually your mobile number or CNIC linked to your bank.",
+    "ibanInvalid": "IBAN should be 24 characters, like PK36MEZN0001234567890123"
+  },
+  "templates": {
+    "title": "Reminder message",
+    "placeholders": "You can use:",
+    "preview": "Preview",
+    "reset": "Use default",
+    "needsUpdate": "To save your own message, first run the 0009 database update."
+  },
+  "reminderLang": {
+    "auto": "Same as app",
+    "en": "English",
+    "ur": "اردو",
+    "roman": "Roman Urdu"
+  },
+  "bedMap": {
+    "paid": "Paid",
+    "due": "Due or part paid",
+    "overdue": "Late",
+    "guest": "Guest",
+    "vacant": "Empty",
+    "addTo": "Add a tenant to {{bed}}"
+  },
+  "wizard": {
+    "stepPerson": "Person",
+    "stepRoom": "Room and bed",
+    "stepMoney": "Money",
+    "progress": "Step {{step}} of 3",
+    "deposit": "Security deposit (Rs)",
+    "depositHint": "Kept safe and given back when the tenant leaves. Enter 0 if none.",
+    "monthsPaid": "Months of rent paid now",
+    "monthsPaidHint": "Starts from the joining month. Choose 0 if no rent is paid now.",
+    "monthsInvalid": "Choose between 0 and 12 months",
+    "collectNow": "Take now"
+  },
+  "deposit": {
+    "title": "Security deposit",
+    "held": "Money held for this tenant",
+    "addReceived": "Add deposit",
+    "deduct": "Take from deposit",
+    "reason": "Reason (optional)",
+    "reasonPlaceholder": "Example: broken chair",
+    "saved": "Deposit updated",
+    "removed": "Entry deleted",
+    "deleteTitle": "Delete this entry?",
+    "deleteMessage": "The deposit total will change.",
+    "moreThanHeld": "Only {{amount}} is held",
+    "atCheckout": "At checkout",
+    "dashboardTitle": "Deposits held",
+    "dashboardFrom_one": "From {{count}} tenant. Give back when they leave.",
+    "dashboardFrom_other": "From {{count}} tenants. Give back when they leave.",
+    "kinds": {
+      "received": "Deposit received",
+      "deducted": "Taken from deposit",
+      "refunded": "Given back"
+    },
+    "formTitle": {
+      "received": "Add deposit",
+      "deducted": "Take from deposit",
+      "refunded": "Give back deposit"
+    }
+  },
+  "receipt": {
+    "title": "Payment receipt",
+    "settlementTitle": "Checkout slip",
+    "receivedFrom": "Received from",
+    "tenant": "Tenant",
+    "room": "Room {{room}}",
+    "totalReceived": "Total received",
+    "givenBack": "Given back to tenant",
+    "balanceLeft": "Still to pay",
+    "paidBy": "Paid by {{mode}}",
+    "thanks": "Thank you!",
+    "lines": {
+      "rentFor": "Rent for {{month}} {{year}}",
+      "rent": "Rent",
+      "deposit": "Security deposit",
+      "unpaidRent": "Unpaid rent",
+      "electricity": "Electricity",
+      "damages": "Damages",
+      "other": "Other charges",
+      "fromDeposit": "Taken from deposit",
+      "refund": "Deposit given back",
+      "stillDue": "Still to pay"
+    },
+    "kinds": {
+      "rent": "Rent",
+      "advance": "Advance rent",
+      "deposit": "Deposit",
+      "settlement": "Checkout"
+    },
+    "sheetTitle": "Receipt {{number}}",
+    "sendWhatsApp": "Send on WhatsApp",
+    "preparing": "Getting it ready…",
+    "image": "Image",
+    "pdf": "PDF",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "imageFailed": "Could not make the receipt file. Please try again.",
+    "issueFailed": "Payment saved, but the receipt could not be made.",
+    "message": "Dear {{name}}, we received {{amount}}. Receipt no. {{number}}.",
+    "messageLink": "See your receipt: {{link}}",
+    "listTitle": "Receipts",
+    "notFound": "Receipt not found",
+    "notFoundHint": "The link may be wrong. Ask the hostel to send it again."
+  },
+  "settlement": {
+    "title": "Checkout: {{name}}",
+    "depositHeld": "Deposit held",
+    "unpaidRent": "Unpaid rent",
+    "unpaidRentHint": "{{amount}} is still unpaid",
+    "electricity": "Electricity",
+    "damages": "Damages",
+    "other": "Other",
+    "otherNote": "What is the other charge for?",
+    "totalCharges": "Total to pay",
+    "fromDeposit": "Taken from deposit",
+    "giveBack": "Give back to tenant",
+    "stillDue": "Tenant must still pay",
+    "note": "The tenant will be marked as left and their bed will be free.",
+    "confirm": "Save and mark as left",
+    "done": "{{name}} has checked out"
+  },
+  "dataTools": {
+    "title": "Import and export",
+    "importTitle": "Add tenants from Excel",
+    "importHint": "Download the template, fill it in Excel, save it as CSV, then choose the file. Add your rooms first.",
+    "template": "Download template",
+    "chooseFile": "Choose file",
+    "readFailed": "Could not read this file. Save it as CSV and try again.",
+    "previewTitle": "Check before adding",
+    "readyCount_one": "{{count}} tenant is ready to add.",
+    "readyCount_other": "{{count}} tenants are ready to add.",
+    "problemCount_one": "{{count}} line has a problem and will be skipped:",
+    "problemCount_other": "{{count}} lines have problems and will be skipped:",
+    "problemHint": "Fix these lines in the file and import them again later.",
+    "line": "Line {{line}}:",
+    "importNow_one": "Add {{count}} tenant",
+    "importNow_other": "Add {{count}} tenants",
+    "importing": "Adding {{done}} of {{total}}…",
+    "imported_one": "{{count}} tenant added",
+    "imported_other": "{{count}} tenants added",
+    "importStopped": "Stopped after {{done}} of {{total}}. Check your signal. Remove the added lines before trying again.",
+    "missingColumns": "The file needs these columns: {{cols}}",
+    "nameMissing": "Name is missing",
+    "roomNotFound": "No room called \"{{room}}\"",
+    "bedNotFound": "{{room}} has no bed \"{{bed}}\"",
+    "bedTaken": "{{bed}} in {{room}} is taken",
+    "roomFull": "{{room}} is full",
+    "rentInvalid": "Rent must be a number above 0",
+    "depositInvalid": "Deposit must be a number",
+    "dateInvalid": "Joining date is not valid (use 2026-03-15 or 15/03/2026)",
+    "dateFuture": "Joining date is in the future",
+    "exportTitle": "Download your data",
+    "exportHint": "CSV files that open in Excel. Keep a copy safe.",
+    "exportAll": "Download all",
+    "rentPayments": "Rent payments",
+    "expenses": "Expenses",
+    "salaries": "Salaries"
   }
 }

@@ -15,7 +15,7 @@ export const computeSalaryPayout = (salary: number, pendingAdvances: PendingAdva
   const advanceTotal = pendingAdvances.reduce((sum, a) => sum + a.amount, 0);
   const netAmount = Math.max(0, salary - advanceTotal);
   const description =
-    advanceTotal > 0 ? `Salary — ${staffName} (Rs ${advanceTotal} advance deducted)` : `Salary — ${staffName}`;
+    advanceTotal > 0 ? `Salary for ${staffName} (Rs ${advanceTotal} advance taken off)` : `Salary for ${staffName}`;
   return { advanceTotal, netAmount, description };
 };
 

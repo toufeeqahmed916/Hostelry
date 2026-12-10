@@ -233,5 +233,57 @@ ok((await q(`select default_language from organizations where id = '${A}'`))[0].
 await expectError(async () => { await as(A); await db.query(`update organizations set default_language = 'fr' where id = '${A}'`); }, 'unknown language rejected', /check constraint/);
 await db.exec('reset role');
 
+console.log('▶ 0009 — rent collection');
+await as(A);
+await db.query(`update payments set pay_mode = 'jazzcash', tid = '123456789' where hostel_id = '${A}'`);
+await db.exec('reset role');
+ok((await q(`select count(*)::int n from payments where hostel_id = '${A}' and pay_mode = 'jazzcash' and tid = '123456789'`))[0].n > 0, 'owner can save payment mode and TID');
+await expectError(async () => { await as(A); await db.query(`update payments set pay_mode = 'bitcoin' where hostel_id = '${A}'`); }, 'unknown payment mode rejected', /check constraint/);
+await as(A);
+await db.query(`update students set reminder_language = 'roman' where name = 'Ali'`);
+await db.exec('reset role');
+ok((await q(`select reminder_language from students where name = 'Ali'`))[0].reminder_language === 'roman', 'owner can set a tenant reminder language');
+await expectError(async () => { await as(A); await db.query(`update students set reminder_language = 'fr' where name = 'Ali'`); }, 'unknown reminder language rejected', /check constraint/);
+await as(A);
+await db.query(`update organizations set reminder_templates = '{"en":"Hi {name}"}' where id = '${A}'`);
+await db.exec('reset role');
+ok((await q(`select reminder_templates->>'en' t from organizations where id = '${A}'`))[0].t === 'Hi {name}', 'owner can save reminder templates');
+await as(B);
+await db.query(`update organizations set reminder_templates = '{"en":"hacked"}' where id = '${A}'`);
+await db.exec('reset role');
+ok((await q(`select reminder_templates->>'en' t from organizations where id = '${A}'`))[0].t === 'Hi {name}', "another owner cannot change A's templates");
+
+console.log('▶ 0010 — tenant profile, deposits, receipts');
+const ALI = '11000000-0000-4000-8000-000000000001';
+const SANA = '22000000-0000-4000-8000-000000000001';
+await as(A);
+await db.query(`update students set father_name = 'Akbar', institute = 'UET Lahore' where id = '${ALI}'`);
+await db.query(`insert into deposit_entries (hostel_id, student_id, kind, amount) values ('${A}', '${ALI}', 'received', 20000)`);
+await db.exec('reset role');
+ok((await q(`select father_name from students where id = '${ALI}'`))[0].father_name === 'Akbar', 'owner can save tenant profile fields');
+await expectError(async () => { await as(A); await db.query(`insert into deposit_entries (hostel_id, student_id, kind, amount) values ('${A}', '${ALI}', 'stolen', 5)`); }, 'unknown deposit entry kind rejected', /check constraint/);
+await as(B);
+ok((await q(`select * from deposit_entries`)).length === 0, "B cannot see A's deposits");
+await expectError(async () => { await as(B); await db.query(`insert into deposit_entries (hostel_id, student_id, kind, amount) values ('${A}', '${ALI}', 'refunded', 20000)`); }, "B cannot add to A's deposit ledger", /row-level security/);
+
+const issue = (hostel, student, amount) =>
+  q(`select * from issue_receipt('${hostel}', '${student}', null, 'rent', ${amount}, 0, 3, 2026, 'cash', null, '2026-03-05', 'en', '{"tenantName":"x"}')`);
+await as(A);
+const r1 = (await issue(A, ALI, 12000))[0];
+const r2 = (await issue(A, ALI, 500))[0];
+ok(/^ALH-2026-0001$/.test(r1.number) && r2.number === 'ALH-2026-0002', `receipt numbers count up per organization (${r1.number}, ${r2.number})`);
+ok(r1.token.length >= 32 && r1.token !== r2.token, 'each receipt gets its own long secret token');
+await expectError(async () => { await as(A); await db.query(`insert into receipts (hostel_id, number, token) values ('${A}', 'FAKE-1', '${'x'.repeat(40)}')`); }, 'receipts cannot be inserted directly (only numbered by the function)', /row-level security|permission/);
+await as(B);
+const rb = (await issue(B, SANA, 15000))[0];
+ok(rb.number === 'NOO-2026-0001', `another organization starts its own numbering (${rb.number})`);
+ok((await q(`select * from receipts`)).length === 1, "B sees only B's receipts");
+await expectError(async () => { await as(B); await issue(A, ALI, 1); }, "B cannot issue receipts for A's hostel", /not allowed/);
+await as('anon');
+ok((await q(`select get_public_receipt('${r1.token}') r`))[0].r?.number === r1.number, 'a logged-out visitor can open a receipt with its link');
+ok((await q(`select get_public_receipt('nope') r`))[0].r === null, 'a wrong link shows nothing');
+await expectError(async () => { await as('anon'); await db.query(`select * from receipts`); }, 'a logged-out visitor cannot list receipts', /permission/);
+await db.exec('reset role');
+
 console.log(`\n${fail === 0 ? 'ALL PASSED' : 'FAILURES'}: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

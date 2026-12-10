@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentPeriod, type Period } from '../../domain/period';
@@ -16,8 +17,8 @@ export default function MonthPickerModal({
   const current = getCurrentPeriod();
   const [year, setYear] = useState(selected?.year ?? current.year);
 
-  return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4" onClick={onClose}>
+  return createPortal(
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4" onClick={onClose}>
       <div className="bg-surface-card rounded-3xl p-lg w-full max-w-xs" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
           <button onClick={() => setYear((y) => Math.max(FIRST_YEAR, y - 1))} aria-label={t('period.previousYear')} className="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center">
@@ -48,6 +49,7 @@ export default function MonthPickerModal({
           {t('common.cancel')}
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

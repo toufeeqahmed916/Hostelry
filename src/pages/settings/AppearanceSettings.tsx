@@ -1,37 +1,17 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { changeLanguage } from '../../components/LanguageToggle';
-import { friendlyError, toast } from '../../components/ui/toast';
-import { useAuth } from '../../contexts/AuthContext';
 import { currentLanguage, type Lang } from '../../i18n';
-import { getOrganizationLanguage, setOrganizationLanguage } from '../../lib/settings';
 import { getThemePref, setThemePref, type ThemePref } from '../../lib/theme';
 
-// Language (mine + default for my staff) and light/dark mode.
+// Language and light/dark mode.
 export default function AppearanceSettings() {
   const { t } = useTranslation();
-  const { hostel } = useAuth();
-  const qc = useQueryClient();
-  const orgId = hostel?.organizationId ?? null;
   const [theme, setTheme] = useState<ThemePref>(getThemePref());
-
-  const orgLangQ = useQuery({ queryKey: ['org-language', orgId], queryFn: () => getOrganizationLanguage(orgId), enabled: !!orgId });
 
   const pickTheme = (p: ThemePref) => {
     setTheme(p);
     setThemePref(p);
-  };
-
-  const pickOrgLang = async (lang: Lang) => {
-    if (!orgId) return;
-    try {
-      await setOrganizationLanguage(orgId, lang);
-      qc.setQueryData(['org-language', orgId], lang);
-      toast.success(t('settings.saved'));
-    } catch (e) {
-      toast.error(friendlyError(e));
-    }
   };
 
   return (
@@ -47,18 +27,6 @@ export default function AppearanceSettings() {
           ]}
           onChange={(v) => changeLanguage(v as Lang)}
         />
-        {orgId && (
-          <Choice
-            label={t('settings.staffLanguage')}
-            hint={t('settings.staffLanguageHint')}
-            value={orgLangQ.data ?? 'en'}
-            options={[
-              { value: 'en', label: 'English' },
-              { value: 'ur', label: 'اردو' },
-            ]}
-            onChange={(v) => pickOrgLang(v as Lang)}
-          />
-        )}
         <Choice
           label={t('settings.theme')}
           value={theme}

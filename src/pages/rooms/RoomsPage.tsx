@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import EmptyState, { EmptyAction } from '../../components/ui/EmptyState';
@@ -16,8 +16,10 @@ import { createRoom, deleteRoom, getAllRooms, updateRoom } from '../../lib/rooms
 import { getAllGuests } from '../../lib/guests';
 import { getAllStudents } from '../../lib/tenants';
 import { Room } from '../../types';
-import { allBedsForRoom, occupantsForRoom } from '../../utils/beds';
-import { useLocation } from 'react-router-dom';
+import { occupantsForRoom } from '../../utils/beds';
+import { getAllPayments } from '../../lib/payments';
+import { rentStatus } from '../../domain/collection';
+import RoomCard, { BedLegend } from './RoomCard';
 
 const emptyForm = { name: '', beds: 1, floor: 1, type: 'Shared' as Room['type'], branch: 'Main Branch', notes: '' };
 
@@ -25,7 +27,6 @@ export default function RoomsPage() {
   const { hostel } = useAuth();
   const { t } = useTranslation();
   const hostelId = hostel!.id;
-  const navigate = useNavigate();
   const qc = useQueryClient();
   const confirm = useConfirm();
   const [errors, setErrors] = useState<Partial<Record<'name' | 'beds' | 'floor', string>>>({});
@@ -40,6 +41,15 @@ export default function RoomsPage() {
   const rooms = roomsQ.data ?? [];
   const students = studentsQ.data ?? [];
   const guests = guestsQ.data ?? [];
+  const paymentsQ = useQuery({ queryKey: ['payments-all', hostelId], queryFn: () => getAllPayments(hostelId) });
+  const statusOf = useMemo(() => {
+    const payments = paymentsQ.data ?? [];
+    const byId = new Map(students.map((s) => [s.id, s]));
+    return (id: string) => {
+      const s = byId.get(id);
+      return s ? rentStatus(s, payments) : 'paid';
+    };
+  }, [students, paymentsQ.data]);
 
   const filteredRooms = useMemo(
     () => rooms.filter((r) => r.name.toLowerCase().includes(search.toLowerCase())),
@@ -99,12 +109,12 @@ export default function RoomsPage() {
   const openAdd = () => { setEditing(null); setForm(emptyForm); setErrors({}); setModalOpen(true); };
   const location = useLocation();
 
-useEffect(() => {
-  if ((location.state as any)?.openAdd) {
-    openAdd();
-    window.history.replaceState({}, '');
-  }
-}, [location.state]);
+  useEffect(() => {
+    if ((location.state as { openAdd?: boolean } | null)?.openAdd) {
+      openAdd();
+      window.history.replaceState({}, '');
+    }
+  }, [location.state]);
   const openEdit = (room: Room) => {
     setEditing(room);
     setErrors({});
@@ -126,7 +136,7 @@ useEffect(() => {
         </button>
       }
     >
-            <section className="flex flex-wrap gap-card-gap">
+      <section className="flex flex-wrap gap-card-gap">
         <StatBlock label={t('rooms.totalRooms')} value={rooms.length} />
         <StatBlock label={t('rooms.bedsTaken')} value={occupiedBeds} tone="text-success-green" />
         <StatBlock label={t('rooms.vacant')} value={vacantBeds} />
@@ -142,63 +152,19 @@ useEffect(() => {
         )
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-md">
-        {filteredRooms.map((room) => {
-          const occupants = occupantsForRoom(room.id, students, guests);
-          const beds = allBedsForRoom(room.beds);
-          const vacant = beds.length - occupants.length;
-          return (
-            <div
-              key={room.id}
-              onClick={() => navigate(`/rooms/${room.id}`)}
-              className="bg-surface-card rounded-2xl p-md custom-shadow cursor-pointer hover:shadow-md transition-shadow"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="font-headline-sm text-headline-sm">{room.name}</h3>
-                  <p className="text-xs text-on-surface-variant mt-0.5">
-                    {valueLabel('roomType', room.type)} · {t('rooms.floorN', { floor: room.floor })}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${vacant > 0 ? 'bg-success-green/10 text-success-green' : 'bg-surface-container text-on-surface-variant'}`}>
-                    {t('rooms.vacantCount', { count: vacant })}
-                  </span>
-                  <button onClick={(e) => { e.stopPropagation(); openEdit(room); }} aria-label={t('common.edit')} className="p-1.5 rounded-full hover:bg-surface-container">
-                    <span className="material-symbols-outlined" style={{ fontSize: 18 }}>edit</span>
-                  </button>
-                  <button onClick={(e) => { e.stopPropagation(); handleDelete(room); }} aria-label={t('common.delete')} className="p-1.5 rounded-full hover:bg-surface-container">
-                    <span className="material-symbols-outlined text-error" style={{ fontSize: 18 }}>delete</span>
-                  </button>
-                </div>
-              </div>
+      {rooms.length > 0 && <BedLegend />}
 
-              <div className="mt-3 flex flex-wrap gap-2">
-                {beds.map((bed) => {
-                  const occ = occupants.find((o) => o.bed === bed);
-                  if (!occ) {
-                    return (
-                      <span key={bed} className="px-3 py-2 rounded-full bg-surface-container-low text-on-surface-variant text-xs font-medium">
-                        {t('rooms.empty')}
-                      </span>
-                    );
-                  }
-                  return (
-                    <span
-                      key={bed}
-                      className={`px-3 py-2 rounded-full text-xs font-semibold flex flex-col leading-tight ${
-                        occ.type === 'guest' ? 'bg-pending-amber text-on-primary' : 'bg-primary text-on-primary'
-                      }`}
-                    >
-                      {occ.name}
-                      {occ.type === 'guest' && <span className="text-[9px] opacity-80 font-medium uppercase">{t('rooms.guest')}</span>}
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-md">
+        {filteredRooms.map((room) => (
+          <RoomCard
+            key={room.id}
+            room={room}
+            occupants={occupantsForRoom(room.id, students, guests)}
+            statusOf={statusOf}
+            onEdit={() => openEdit(room)}
+            onDelete={() => handleDelete(room)}
+          />
+        ))}
       </div>
 
       <Modal open={modalOpen} onClose={closeModal} title={editing ? t('rooms.editTitle') : t('dashboard.addRoom')}>

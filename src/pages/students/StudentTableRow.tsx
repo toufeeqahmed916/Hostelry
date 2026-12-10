@@ -55,7 +55,7 @@ export default function StudentTableRow({ student, hostelId, month, year, onView
           </div>
         </div>
       </td>
-      <td className="px-5 py-3 text-body-md cursor-pointer" onClick={onView}>{student.roomName ?? '–'} · {t('tenants.bedLabel', { bed: student.bed })}</td>
+      <td className="px-5 py-3 text-body-md cursor-pointer" onClick={onView}>{[student.roomName, t('tenants.bedLabel', { bed: student.bed })].filter(Boolean).join(' · ')}</td>
       <td className="px-5 py-3 font-semibold text-body-md cursor-pointer" onClick={onView}>{formatPKR(student.rent)}</td>
       <td className="px-5 py-3">
         <StudentStatusBadge status={status} student={student} />
@@ -116,8 +116,8 @@ export default function StudentTableRow({ student, hostelId, month, year, onView
           amount={payment.amount - payment.paidAmount}
           carriedAmount={payment.carriedAmount}
           submitting={payMut.isPending}
-          onSubmit={(collected, promiseDate) =>
-            payMut.mutate({ collected: payment.paidAmount + collected, promiseDate }, { onSuccess: () => setPayModalOpen(false) })
+          onSubmit={(v) =>
+            payMut.mutate({ ...v, collected: payment.paidAmount + v.collected }, { onSuccess: () => setPayModalOpen(false) })
           }
         />
       )}

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { Session } from '@supabase/supabase-js';
 import * as auth from '../lib/auth';
-import { getHostelForUser, getOrganizationLanguage } from '../lib/settings';
+import { getHostelForUser } from '../lib/settings';
 import i18n, { currentLanguage, isLang, savedLanguage, setLanguage } from '../i18n';
 import { Hostel } from '../types';
 import { isOnboardingDone } from '../lib/settings';
@@ -16,17 +16,11 @@ interface AuthContextValue {
   resetPassword: (email: string) => Promise<{ error: string | null }>;
 }
 
-// Language on login: the person's own choice (saved on their account) wins,
-// then a choice already made on this phone, then the organization default.
-const applyPreferredLanguage = async (session: Session, organizationId?: string | null) => {
+// Language on login: the owner's choice saved on their account wins, so it
+// follows them to a new phone; otherwise keep what this device already uses.
+const applyPreferredLanguage = async (session: Session) => {
   const own = session.user.user_metadata?.language;
-  if (isLang(own)) {
-    if (own !== currentLanguage()) await setLanguage(own);
-    return;
-  }
-  if (savedLanguage()) return;
-  const orgLang = await getOrganizationLanguage(organizationId).catch(() => 'en' as const);
-  if (orgLang !== currentLanguage()) await setLanguage(orgLang);
+  if (isLang(own) && own !== currentLanguage()) await setLanguage(own);
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -45,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadHostel = async (current: Session) => {
     const data = await getHostelForUser(current.user.id);
-    applyPreferredLanguage(current, data?.organizationId).catch(() => undefined);
+    applyPreferredLanguage(current).catch(() => undefined);
     if (data) {
       setHostel(data);
       if (data.status === 'active') {

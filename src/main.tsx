@@ -10,6 +10,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import { ConfirmProvider } from './components/ui/ConfirmDialog';
 import { Toaster, friendlyError, toast } from './components/ui/toast';
+import ReceiptHost from './pages/receipts/ReceiptHost';
 import './index.css';
 
 // Every mutation (save / delete / mark paid) gets feedback automatically:
@@ -52,6 +53,7 @@ i18nReady.finally(() =>
                 <App />
               </LanguageRoot>
               <Toaster />
+              <ReceiptHost />
             </ConfirmProvider>
           </AuthProvider>
         </BrowserRouter>

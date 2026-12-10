@@ -27,12 +27,12 @@ type FormState = Omit<StudentInput, 'active' | 'leftMonth' | 'leftYear' | 'cnic'
 type FormErrors = Partial<Record<'name' | 'cnic' | 'phone' | 'joinDate' | 'rent' | 'placement', string>>;
 
 const emptyForm = (roomId = ''): FormState => ({
-  name: '', cnic: '', phone: '', roomId, bed: '', rent: 0, joinDate: todayISO(), payMethod: 'Cash', notes: '',
+  name: '', cnic: '', phone: '', roomId, bed: '', rent: 0, joinDate: todayISO(), payMethod: 'Cash', notes: '', reminderLanguage: null,
 });
 
 const fromStudent = (s: Student): FormState => ({
   name: s.name, cnic: s.cnic ?? '', phone: formatPhone(s.phone), roomId: s.roomId, bed: s.bed, rent: s.rent,
-  joinDate: s.joinDate, payMethod: s.payMethod, notes: s.notes ?? '',
+  joinDate: s.joinDate, payMethod: s.payMethod, notes: s.notes ?? '', reminderLanguage: s.reminderLanguage ?? null,
 });
 
 const chip = (active: boolean) =>
@@ -143,6 +143,16 @@ export default function StudentFormModal({ open, onClose, editing, initialRoomId
 
         <Field label={t('tenants.monthlyRentRs')} error={errors.rent}>
           <MoneyInput value={form.rent} error={errors.rent} onChange={(rent) => setForm({ ...form, rent })} />
+        </Field>
+
+        <Field label={t('tenants.reminderLanguage')} hint={t('tenants.reminderLanguageHint')}>
+          <div className="flex flex-wrap gap-2">
+            {([null, 'en', 'ur', 'roman'] as const).map((l) => (
+              <button key={l ?? 'auto'} type="button" className={chip(form.reminderLanguage === l)} onClick={() => setForm({ ...form, reminderLanguage: l })}>
+                {t(`reminderLang.${l ?? 'auto'}`)}
+              </button>
+            ))}
+          </div>
         </Field>
 
         <button

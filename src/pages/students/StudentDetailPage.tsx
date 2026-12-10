@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SkeletonList } from '../../components/ui/Skeleton';
@@ -7,14 +7,19 @@ import AppLayout from '../../components/layout/AppLayout';
 import { Badge } from '../../components/ui/Field';
 import PartialPaymentModal from '../../components/PartialPaymentModal';
 import { useAuth } from '../../contexts/AuthContext';
-import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { formatPhone } from '../../domain/validation';
-import { deactivateStudent, getAllStudents, reactivateStudent } from '../../lib/tenants';
+import { getAllStudents, reactivateStudent } from '../../lib/tenants';
+import { getDepositEntries } from '../../lib/deposits';
+import { depositHeld } from '../../domain/deposits';
+import TenantProfileCard, { TenantAvatar } from './profile/TenantProfileCard';
+import DepositCard from './profile/DepositCard';
+import ReceiptsList from './profile/ReceiptsList';
+import SettlementSheet from './profile/SettlementSheet';
 import { getAllPayments, refreshRentRows } from '../../lib/payments';
 import { getNextDueDate } from '../../domain/rentCycle';
 import { formatPKR, formatDate, monthName } from '../../utils/format';
 import { getCurrentPeriod } from '../../domain/period';
-import { confirmMarkLeft, useStudentPaymentInfo } from './useStudentPaymentInfo';
+import { useStudentPaymentInfo } from './useStudentPaymentInfo';
 
 export default function StudentDetailPage() {
   const { studentId } = useParams<{ studentId: string }>();
@@ -23,12 +28,21 @@ export default function StudentDetailPage() {
   const { hostel } = useAuth();
   const hostelId = hostel!.id;
   const qc = useQueryClient();
-  const confirm = useConfirm();
   const { month, year } = getCurrentPeriod();
   const [payModalOpen, setPayModalOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const location = useLocation();
+  useEffect(() => {
+    if ((location.state as { checkout?: boolean } | null)?.checkout) {
+      setCheckoutOpen(true);
+      window.history.replaceState({}, '');
+    }
+  }, [location.state]);
 
   const studentsQ = useQuery({ queryKey: ['students', hostelId], queryFn: () => getAllStudents(hostelId) });
   const paymentsAllQ = useQuery({ queryKey: ['payments-all', hostelId], queryFn: () => getAllPayments(hostelId) });
+  const depositsQ = useQuery({ queryKey: ['deposits', hostelId], queryFn: () => getDepositEntries(hostelId) });
+  const deposits = depositsQ.data ?? [];
 
   const student = (studentsQ.data ?? []).find((s) => s.id === studentId);
   const history = (paymentsAllQ.data ?? [])
@@ -43,7 +57,6 @@ export default function StudentDetailPage() {
   );
 
   const invalidateList = () => qc.invalidateQueries({ queryKey: ['students', hostelId] });
-  const deactivateMut = useMutation({ mutationFn: () => deactivateStudent(student!.id), onSuccess: invalidateList, meta: { successMessage: t('tenants.markedLeft') } });
   const reactivateMut = useMutation({
     mutationFn: async () => {
       await reactivateStudent(student!.id);
@@ -59,7 +72,7 @@ export default function StudentDetailPage() {
   const handleToggleActive = async () => {
     if (!student) return;
     if (student.active) {
-      if (await confirmMarkLeft(confirm, student.name)) deactivateMut.mutate();
+      setCheckoutOpen(true); // checkout settles the deposit, then marks as left
     } else {
       reactivateMut.mutate();
     }
@@ -120,9 +133,7 @@ export default function StudentDetailPage() {
       {/* Profile card */}
       <div className="bg-surface-card rounded-2xl p-lg custom-shadow flex flex-col items-center text-center">
         <div className="relative mb-3">
-          <div className="w-20 h-20 rounded-full bg-on-surface text-surface flex items-center justify-center font-bold text-2xl">
-            {student.name[0]?.toUpperCase()}
-          </div>
+          <TenantAvatar student={student} />
           {student.active && (
             <span className="absolute bottom-1 end-1 w-4 h-4 rounded-full bg-success-green border-2 border-surface-card" />
           )}
@@ -197,6 +208,9 @@ export default function StudentDetailPage() {
         </div>
       )}
 
+      <TenantProfileCard student={student} />
+      <DepositCard student={student} entries={deposits} held={depositHeld(deposits, student.id)} />
+
       {/* Payment history */}
       <div>
         <p className="font-headline-sm text-headline-sm mb-3">{t('tenants.paymentHistory')}</p>
@@ -231,9 +245,11 @@ export default function StudentDetailPage() {
         )}
       </div>
 
+      <ReceiptsList studentId={student.id} />
+
       <button
         onClick={handleToggleActive}
-        disabled={deactivateMut.isPending || reactivateMut.isPending}
+        disabled={reactivateMut.isPending}
         className={`w-full py-3.5 rounded-full font-body-lg text-body-lg font-bold flex items-center justify-center gap-2 disabled:opacity-50 ${
           student.active ? 'bg-error-container text-error' : 'bg-primary text-on-primary'
         }`}
@@ -241,6 +257,14 @@ export default function StudentDetailPage() {
         <span className="material-symbols-outlined rtl-flip" style={{ fontSize: 18 }}>{student.active ? 'logout' : 'login'}</span>
         {student.active ? t('tenants.markLeft') : t('tenants.reactivate')}
       </button>
+
+      <SettlementSheet
+        open={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        student={student}
+        deposit={depositHeld(deposits, student.id)}
+        payments={paymentsAllQ.data ?? []}
+      />
 
       {payment && (
         <PartialPaymentModal
@@ -250,8 +274,8 @@ export default function StudentDetailPage() {
           amount={payment.amount - payment.paidAmount}
           carriedAmount={payment.carriedAmount}
           submitting={payMut.isPending}
-          onSubmit={(collected, promiseDate) =>
-            payMut.mutate({ collected: payment.paidAmount + collected, promiseDate }, { onSuccess: () => setPayModalOpen(false) })
+          onSubmit={(v) =>
+            payMut.mutate({ ...v, collected: payment.paidAmount + v.collected }, { onSuccess: () => setPayModalOpen(false) })
           }
         />
       )}

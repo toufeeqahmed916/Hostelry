@@ -113,7 +113,7 @@ export default function ReportsPage() {
               <li key={s.id} className="flex items-center justify-between py-2.5">
                 <div>
                   <p className="text-body-sm font-medium">{s.name}</p>
-                  <p className="text-xs text-on-surface-variant">{s.roomName ?? '—'} · {t('tenants.bedLabel', { bed: s.bed })}</p>
+                  <p className="text-xs text-on-surface-variant">{[s.roomName, t('tenants.bedLabel', { bed: s.bed })].filter(Boolean).join(' · ')}</p>
                 </div>
                 <span className="font-semibold text-body-sm">{formatPKR(s.rent)}</span>
               </li>

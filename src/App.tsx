@@ -22,6 +22,7 @@ const MorePage = lazy(() => import('./pages/MorePage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const SupportPage = lazy(() => import('./pages/SupportPage'));
 const FAQsPage = lazy(() => import('./pages/FAQsPage'));
+const PublicReceiptPage = lazy(() => import('./pages/receipts/PublicReceiptPage'));
 
 
 function FullScreenLoader() {
@@ -53,6 +54,8 @@ export default function App() {
   return (
     <Suspense fallback={<FullScreenLoader />}>
     <Routes>
+      {/* Public, no login: receipt links sent on WhatsApp */}
+      <Route path="/r/:token" element={<PublicReceiptPage />} />
       <Route path="/login" element={!session ? <Login /> : <Navigate to="/" replace />} />
       <Route
         path="/pending"

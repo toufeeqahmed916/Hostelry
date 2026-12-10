@@ -170,7 +170,7 @@ export default function GuestsPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-body-lg text-body-lg truncate">{g.name}</p>
-                <p className="text-xs text-on-surface-variant">{g.roomName ?? '–'} · {g.bed} · {t('guests.days', { count: g.days })}</p>
+                <p className="text-xs text-on-surface-variant">{[g.roomName, g.bed, t('guests.days', { count: g.days })].filter(Boolean).join(' · ')}</p>
               </div>
               <div className="text-end shrink-0">
                 <p className="text-body-sm font-bold mb-1">{formatPKR(g.totalAmount)}</p>

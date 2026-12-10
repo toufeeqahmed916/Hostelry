@@ -94,7 +94,7 @@ export default function GuestDetailPage() {
         </div>
         <p className="font-headline-sm text-headline-sm">{guest.name}</p>
         <span className="mt-2 px-3 py-1 bg-surface-container rounded-full text-xs font-semibold text-on-surface-variant">
-          {guest.roomName ?? '–'} · {guest.bed}
+          {[guest.roomName, guest.bed].filter(Boolean).join(' · ')}
         </span>
         {guest.phone && <p className="text-xs text-on-surface-variant mt-2">{formatPhone(guest.phone)}</p>}
       </div>

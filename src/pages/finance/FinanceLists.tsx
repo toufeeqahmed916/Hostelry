@@ -42,7 +42,7 @@ export function IncomeList({
           </div>
           <div className="flex-1 min-w-0">
             <p className="font-body-sm text-body-sm font-bold truncate">{g.name}</p>
-            <p className="text-xs text-on-surface-variant truncate">{t('finance.dayStay', { count: g.days })} · {formatDate(g.checkInDate)} · {g.roomName ?? '–'} · {g.bed}</p>
+            <p className="text-xs text-on-surface-variant truncate">{[t('finance.dayStay', { count: g.days }), formatDate(g.checkInDate), g.roomName, g.bed].filter(Boolean).join(' · ')}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <span className="font-bold text-body-sm">{formatPKR(g.totalAmount)}</span>
@@ -69,7 +69,7 @@ export function ExpenseList({ expenses, periodText, onDelete }: { expenses: Expe
           </div>
           <div className="flex-1 min-w-0">
             <p className="font-body-sm text-body-sm font-bold truncate">{valueLabel('expenseCategory', e.category)}</p>
-            <p className="text-xs text-on-surface-variant truncate">{e.description || '—'} · {formatDate(e.date)}</p>
+            <p className="text-xs text-on-surface-variant truncate">{[e.description, formatDate(e.date)].filter(Boolean).join(' · ')}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <span className="font-bold text-body-sm text-error-red">-{formatPKR(e.amount)}</span>

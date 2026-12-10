@@ -59,21 +59,3 @@ export const getOwner = async (hostelId: string): Promise<{ name: string; hostel
 
 export const isOnboardingDone = async (hostelId: string): Promise<boolean> =>
   (await getSetting(hostelId, 'onboardingDone')) === 'true';
-
-// ---------- Organization defaults (migration 0008) ----------
-// The language new staff see until they pick their own. 'en' if the
-// organization or the column doesn't exist yet.
-export const getOrganizationLanguage = async (organizationId: string | null | undefined): Promise<'en' | 'ur'> => {
-  if (!organizationId) return 'en';
-  const { data, error } = await supabase.from('organizations').select('default_language').eq('id', organizationId).maybeSingle();
-  if (error) {
-    if (isMissingInDatabase(error)) return 'en';
-    throw new Error(error.message);
-  }
-  return data?.default_language === 'ur' ? 'ur' : 'en';
-};
-
-export const setOrganizationLanguage = async (organizationId: string, language: 'en' | 'ur') => {
-  const { error } = await supabase.from('organizations').update({ default_language: language }).eq('id', organizationId);
-  throwIfError(error);
-};

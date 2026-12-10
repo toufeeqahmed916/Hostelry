@@ -10,6 +10,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { useOwnerProfile } from '../hooks/useOwnerProfile';
 import { saveOwner } from '../lib/settings';
 import AppearanceSettings from './settings/AppearanceSettings';
+import PaymentAccountsSettings from './settings/PaymentAccountsSettings';
+import ReminderTemplatesSettings from './settings/ReminderTemplatesSettings';
+import DataSettings from './settings/DataSettings';
 
 export default function ProfilePage() {
   const { hostel, session, signOut, resetPassword } = useAuth();
@@ -81,8 +84,8 @@ export default function ProfilePage() {
             <div className="w-20 h-20 rounded-full bg-on-surface text-surface flex items-center justify-center font-bold text-2xl">
               {ownerName?.[0]?.toUpperCase() ?? 'H'}
             </div>
-            <p className="font-headline-sm text-headline-sm mt-3">{ownerName || '—'}</p>
-            <p className="text-body-sm text-on-surface-variant">{hostelName || '—'}</p>
+            <p className="font-headline-sm text-headline-sm mt-3">{ownerName || t('common.notSet')}</p>
+            <p className="text-body-sm text-on-surface-variant">{hostelName || t('common.notSet')}</p>
             {!editing && (
               <button onClick={startEdit} className="text-xs font-semibold text-primary flex items-center gap-1 mt-3">
                 <span className="material-symbols-outlined" style={{ fontSize: 14 }}>edit</span>
@@ -111,10 +114,10 @@ export default function ProfilePage() {
             </div>
           ) : (
             <div className="bg-surface-card rounded-xl custom-shadow overflow-hidden divide-y divide-border-subtle">
-              <InfoRow icon="person" label={t('profile.ownerName')} value={ownerName || '—'} />
-              <InfoRow icon="apartment" label={t('profile.hostelName')} value={hostelName || '—'} />
-              <InfoRow icon="call" label={t('profile.contactNumber')} value={formatPhone(phone) || '—'} />
-              <InfoRow icon="mail" label={t('profile.email')} value={email || '—'} />
+              <InfoRow icon="person" label={t('profile.ownerName')} value={ownerName || t('common.notSet')} />
+              <InfoRow icon="apartment" label={t('profile.hostelName')} value={hostelName || t('common.notSet')} />
+              <InfoRow icon="call" label={t('profile.contactNumber')} value={formatPhone(phone) || t('common.notSet')} />
+              <InfoRow icon="mail" label={t('profile.email')} value={email || t('common.notSet')} />
             </div>
           )}
         </div>
@@ -122,6 +125,9 @@ export default function ProfilePage() {
         {/* Right column — support + account */}
         <div className="space-y-lg">
           <AppearanceSettings />
+          <PaymentAccountsSettings />
+          <ReminderTemplatesSettings />
+          <DataSettings />
 
           <div>
             <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-2">{t('nav.support')}</p>

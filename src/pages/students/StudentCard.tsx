@@ -67,8 +67,8 @@ export default function StudentCard({ student, hostelId, month, year, onView, on
           amount={payment.amount - payment.paidAmount}
           carriedAmount={payment.carriedAmount}
           submitting={payMut.isPending}
-          onSubmit={(collected, promiseDate) =>
-            payMut.mutate({ collected: payment.paidAmount + collected, promiseDate }, { onSuccess: () => setPayModalOpen(false) })
+          onSubmit={(v) =>
+            payMut.mutate({ ...v, collected: payment.paidAmount + v.collected }, { onSuccess: () => setPayModalOpen(false) })
           }
         />
       )}

@@ -91,7 +91,7 @@ export default function NotificationsPage() {
               iconBg="rgb(var(--c-tint-red))"
               iconColor="rgb(var(--c-accent-red))"
               title={student.name}
-              subtitle={`${student.roomName ?? '–'} · ${student.bed}`}
+              subtitle={[student.roomName, student.bed].filter(Boolean).join(' · ')}
               amount={payment?.amount ?? student.rent}
             />
           ))}

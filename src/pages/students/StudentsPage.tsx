@@ -5,9 +5,8 @@ import { useTranslation } from 'react-i18next';
 import EmptyState, { EmptyAction } from '../../components/ui/EmptyState';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import AppLayout from '../../components/layout/AppLayout';
-import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { useAuth } from '../../contexts/AuthContext';
-import { createStudent, deactivateStudent, getAllStudents, reactivateStudent, updateStudent, type StudentInput } from '../../lib/tenants';
+import { getAllStudents, reactivateStudent, updateStudent, type StudentInput } from '../../lib/tenants';
 import { getAllPayments, refreshRentRows, refreshRentRowsDaily, syncCurrentMonthRentIfUnpaid } from '../../lib/payments';
 import { getAllRooms } from '../../lib/rooms';
 import { getAllGuests } from '../../lib/guests';
@@ -17,9 +16,11 @@ import { toLocalPhone } from '../../domain/validation';
 import type { Student } from '../../types';
 import StudentCard from './StudentCard';
 import StudentFormModal from './StudentFormModal';
+import AddTenantWizard, { type NewTenant } from './AddTenantWizard';
+import { addTenant } from '../../lib/newTenant';
+import { useReceipts } from '../../hooks/useReceipts';
 import StudentStats from './StudentStats';
 import StudentTableRow from './StudentTableRow';
-import { confirmMarkLeft } from './useStudentPaymentInfo';
 
 type Filter = 'all' | 'active' | 'inactive' | 'paid' | 'unpaid';
 const FILTERS: Filter[] = ['all', 'active', 'inactive', 'paid', 'unpaid'];
@@ -29,12 +30,14 @@ export default function StudentsPage() {
   const { t } = useTranslation();
   const hostelId = hostel!.id;
   const qc = useQueryClient();
-  const confirm = useConfirm();
   const location = useLocation();
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Student | null>(null);
   const [initialRoomId, setInitialRoomId] = useState<string | undefined>();
+  const [initialBed, setInitialBed] = useState<string | undefined>();
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const receipts = useReceipts();
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
   const { month, year } = getCurrentPeriod();
@@ -78,14 +81,30 @@ export default function StudentsPage() {
         (!!qDigits && toLocalPhone(s.phone ?? '').includes(qDigits))
     );
 
+  const addMut = useMutation({
+    mutationFn: (v: NewTenant) => addTenant(hostelId, v),
+    onSuccess: (res, v) => {
+      qc.invalidateQueries({ queryKey: ['students', hostelId] });
+      qc.invalidateQueries({ queryKey: ['payments-all', hostelId] });
+      qc.invalidateQueries({ queryKey: ['deposits', hostelId] });
+      setWizardOpen(false);
+      if (res.total > 0) {
+        const room = rooms.find((r) => r.id === v.student.roomId);
+        const student: Student = { ...v.student, id: res.id, hostelId, active: true, roomName: room?.name, createdAt: '' };
+        void receipts.issue({
+          student, kind: res.kind, lines: res.lines, amount: res.total, balance: 0,
+          month: res.firstMonth?.month, year: res.firstMonth?.year, paymentId: res.paymentId, payMode: v.mode, tid: v.tid,
+        });
+      }
+    },
+    meta: { successMessage: t('tenants.saved') },
+  });
+
   const saveMut = useMutation({
     mutationFn: async (values: Omit<StudentInput, 'active'>) => {
-      if (!editing) {
-        await createStudent(hostelId, { ...values, active: true });
-      } else {
-        await updateStudent(editing.id, values);
-        if (values.rent !== editing.rent) await syncCurrentMonthRentIfUnpaid(hostelId, editing.id, month, year, values.rent);
-      }
+      if (!editing) return;
+      await updateStudent(editing.id, values);
+      if (values.rent !== editing.rent) await syncCurrentMonthRentIfUnpaid(hostelId, editing.id, month, year, values.rent);
       // A tenant who joined earlier gets their rent rows straight away, not tonight.
       await refreshRentRows(hostelId).catch(() => undefined);
     },
@@ -97,7 +116,6 @@ export default function StudentsPage() {
     meta: { successMessage: t('tenants.saved') },
   });
   const invalidateStudents = () => qc.invalidateQueries({ queryKey: ['students', hostelId] });
-  const deactivateMut = useMutation({ mutationFn: deactivateStudent, onSuccess: invalidateStudents, meta: { successMessage: t('tenants.markedLeft') } });
   const reactivateMut = useMutation({
     mutationFn: async (id: string) => {
       await reactivateStudent(id);
@@ -110,20 +128,27 @@ export default function StudentsPage() {
     meta: { successMessage: t('tenants.reactivated') },
   });
 
-  const openForm = (student: Student | null, roomId?: string) => {
+  const openForm = (student: Student | null, roomId?: string, bed?: string) => {
+    if (!student) {
+      setInitialRoomId(roomId);
+      setInitialBed(bed);
+      setWizardOpen(true);
+      return;
+    }
     setEditing(student);
-    setInitialRoomId(roomId);
     setModalOpen(true);
   };
-  const handleDeactivate = async (s: Student) => {
-    if (await confirmMarkLeft(confirm, s.name)) deactivateMut.mutate(s.id);
-  };
+  // Leaving goes through checkout on the tenant's page (deposit settlement).
+  const handleDeactivate = (s: Student) => navigate(`/students/${s.id}`, { state: { checkout: true } });
 
   // Deep links from Rooms ("add student to this room") and the detail page ("edit").
   useEffect(() => {
-    const state = location.state as { openAddForRoom?: string; openEditFor?: string } | null;
-    if (state?.openAddForRoom) {
-      openForm(null, state.openAddForRoom);
+    const state = location.state as { openAdd?: boolean; openAddForRoom?: string; bed?: string; openEditFor?: string } | null;
+    if (state?.openAdd) {
+      openForm(null);
+      window.history.replaceState({}, '');
+    } else if (state?.openAddForRoom) {
+      openForm(null, state.openAddForRoom, state.bed);
       window.history.replaceState({}, '');
     } else if (state?.openEditFor) {
       const s = allStudents.find((st) => st.id === state.openEditFor);
@@ -227,6 +252,17 @@ export default function StudentsPage() {
         guests={guests}
         submitting={saveMut.isPending}
         onSubmit={(values) => saveMut.mutate(values)}
+      />
+      <AddTenantWizard
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        initialRoomId={initialRoomId}
+        initialBed={initialBed}
+        rooms={rooms}
+        students={allStudents}
+        guests={guests}
+        submitting={addMut.isPending}
+        onSubmit={(v) => addMut.mutate(v)}
       />
     </AppLayout>
   );

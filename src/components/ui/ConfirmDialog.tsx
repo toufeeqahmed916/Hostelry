@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { createContext, ReactNode, useCallback, useContext, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -39,7 +40,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
-      {opts && (
+      {opts && createPortal(
         <div
           className="fixed inset-0 z-[150] flex items-end md:items-center justify-center bg-black/40 p-0 md:p-md"
           onClick={() => close(false)}
@@ -69,7 +70,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </ConfirmContext.Provider>
   );

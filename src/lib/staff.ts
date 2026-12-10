@@ -76,7 +76,7 @@ export const giveAdvance = async (hostelId: string, staffId: string, staffName: 
   const expense = await createExpense(hostelId, {
     category: 'Staff Advance',
     amount,
-    description: `Advance — ${staffName}`,
+    description: `Advance for ${staffName}`,
     date: dateGiven,
     paid: true,
   });

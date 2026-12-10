@@ -1,6 +1,7 @@
+import i18n from '../i18n';
 import { supabase } from './supabase';
-import { throwIfError } from './errors';
-import type { Student } from '../types';
+import { isMissingInDatabase, throwIfError } from './errors';
+import type { Student, StudentProfile } from '../types';
 
 // Tenants are stored in the `students` table (shared with the Expo app).
 
@@ -19,9 +20,49 @@ const mapStudent = (s: any): Student => ({
   leftMonth: s.left_month,
   leftYear: s.left_year,
   payMethod: s.pay_method,
+  reminderLanguage: s.reminder_language ?? null,
   notes: s.notes ?? undefined,
+  fatherName: s.father_name ?? null,
+  guardianPhone: s.guardian_phone ?? null,
+  homeAddress: s.home_address ?? null,
+  institute: s.institute ?? null,
+  emergencyName: s.emergency_name ?? null,
+  emergencyPhone: s.emergency_phone ?? null,
+  photoPath: s.photo_path ?? null,
+  cnicFrontPath: s.cnic_front_path ?? null,
+  cnicBackPath: s.cnic_back_path ?? null,
   createdAt: s.created_at,
 });
+
+const PROFILE_COLUMNS: Record<keyof StudentProfile, string> = {
+  fatherName: 'father_name',
+  guardianPhone: 'guardian_phone',
+  homeAddress: 'home_address',
+  institute: 'institute',
+  emergencyName: 'emergency_name',
+  emergencyPhone: 'emergency_phone',
+  photoPath: 'photo_path',
+  cnicFrontPath: 'cnic_front_path',
+  cnicBackPath: 'cnic_back_path',
+};
+
+const profilePayload = (p: Partial<StudentProfile>) => {
+  const out: Record<string, unknown> = {};
+  for (const [key, col] of Object.entries(PROFILE_COLUMNS)) {
+    const v = p[key as keyof StudentProfile];
+    if (v !== undefined) out[col] = typeof v === 'string' && !v.trim() ? null : v;
+  }
+  return out;
+};
+
+// Profile details and photo paths. Needs migration 0010.
+export const updateStudentProfile = async (studentId: string, p: Partial<StudentProfile>) => {
+  const payload = profilePayload(p);
+  if (Object.keys(payload).length === 0) return;
+  const { error } = await supabase.from('students').update(payload).eq('id', studentId);
+  if (error && isMissingInDatabase(error)) throw new Error(i18n.t('profile.needsUpdate'));
+  throwIfError(error);
+};
 
 export const getAllStudents = async (hostelId: string): Promise<Student[]> => {
   const { data, error } = await supabase.from('students').select('*, rooms(name)').eq('hostel_id', hostelId).order('created_at');
@@ -31,8 +72,10 @@ export const getAllStudents = async (hostelId: string): Promise<Student[]> => {
 
 export type StudentInput = Omit<Student, 'id' | 'hostelId' | 'createdAt' | 'roomName'>;
 
-export const createStudent = async (hostelId: string, s: StudentInput) => {
-  const { error } = await supabase.from('students').insert({
+// Returns the new tenant's id. Profile details are saved in a second step
+// so adding a tenant still works before migration 0010 is run.
+export const createStudent = async (hostelId: string, s: StudentInput): Promise<string> => {
+  const { data, error } = await supabase.from('students').insert({
     hostel_id: hostelId,
     name: s.name,
     cnic: s.cnic,
@@ -44,8 +87,17 @@ export const createStudent = async (hostelId: string, s: StudentInput) => {
     active: s.active,
     pay_method: s.payMethod,
     notes: s.notes,
-  });
+    // Only sent when chosen, so adding tenants still works before migration 0009.
+    ...(s.reminderLanguage ? { reminder_language: s.reminderLanguage } : {}),
+  }).select('id').single();
   throwIfError(error);
+  const id = data!.id as string;
+  const profile = profilePayload(s);
+  if (Object.keys(profile).length > 0) {
+    const res = await supabase.from('students').update(profile).eq('id', id);
+    if (res.error && !isMissingInDatabase(res.error)) throwIfError(res.error);
+  }
+  return id;
 };
 
 export const updateStudent = async (studentId: string, s: Partial<Student>) => {
@@ -59,7 +111,13 @@ export const updateStudent = async (studentId: string, s: Partial<Student>) => {
   if (s.joinDate !== undefined) payload.join_date = s.joinDate;
   if (s.payMethod !== undefined) payload.pay_method = s.payMethod;
   if (s.notes !== undefined) payload.notes = s.notes;
-  const { error } = await supabase.from('students').update(payload).eq('id', studentId);
+  if (s.reminderLanguage !== undefined) payload.reminder_language = s.reminderLanguage;
+  let { error } = await supabase.from('students').update(payload).eq('id', studentId);
+  // Before migration 0009 the reminder_language column doesn't exist: save the rest.
+  if (error && isMissingInDatabase(error) && 'reminder_language' in payload) {
+    delete payload.reminder_language;
+    ({ error } = await supabase.from('students').update(payload).eq('id', studentId));
+  }
   throwIfError(error);
 };
 

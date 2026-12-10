@@ -16,6 +16,14 @@ export const formatPKR = (amount: number): string => {
   return currentLanguage() === 'ur' ? `${n} روپے` : `${getCountry().currency.symbol} ${n}`;
 };
 
+// Same as above but in a fixed language (receipts are printed in the
+// tenant's language, whatever language the owner is using).
+export const formatMoneyIn = (lang: 'en' | 'ur', amount: number): string => {
+  const n = formatNumber(amount);
+  return lang === 'ur' ? `${n} روپے` : `${getCountry().currency.symbol} ${n}`;
+};
+export const monthNameIn = (lang: 'en' | 'ur', month: number): string => (lang === 'ur' ? MONTHS_UR : MONTHS_EN)[month - 1] ?? '';
+
 export const monthName = (month: number): string => (currentLanguage() === 'ur' ? MONTHS_UR : MONTHS_EN)[month - 1] ?? '';
 
 // Urdu month names are already short, so they are not cut.
@@ -32,6 +40,13 @@ export const formatDate = (iso: string | Date): string => {
   const d = parse(iso);
   if (!d) return '';
   return `${String(d.getDate()).padStart(2, '0')} ${monthShort(d.getMonth() + 1)} ${d.getFullYear()}`;
+};
+
+export const formatDateIn = (lang: 'en' | 'ur', iso: string): string => {
+  const d = parse(iso);
+  if (!d) return '';
+  const m = monthNameIn(lang, d.getMonth() + 1);
+  return `${String(d.getDate()).padStart(2, '0')} ${lang === 'ur' ? m : m.slice(0, 3)} ${d.getFullYear()}`;
 };
 
 // "5 Mar" / "5 مارچ"

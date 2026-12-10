@@ -80,3 +80,15 @@ input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* Popups slide up from the bottom on phones */
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@media (max-width: 767px) {
+  .sheet-enter { animation: sheet-up 0.25s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-enter { animation: none; }
+}

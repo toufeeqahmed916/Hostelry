@@ -44,7 +44,9 @@ export const applyDocumentLanguage = (lng: string) => {
 };
 
 // Urdu text is a separate download, fetched only when someone uses Urdu.
+// Also used for Urdu receipts while the app itself is in English.
 export const ensureLanguageLoaded = async (lng: Lang) => {
+  if (lng === 'ur') loadUrduFont();
   if (lng === 'en' || i18n.hasResourceBundle(lng, 'translation')) return;
   const ur = (await import('./locales/ur.json')).default;
   i18n.addResourceBundle('ur', 'translation', ur, true, true);

@@ -1,7 +1,7 @@
 # Hostelry roadmap: 10 phases
 
 Work top to bottom, one phase at a time. Tick `- [x]` when a task is done and the build passes.
-Rules are in `CLAUDE.md`. **The owner commits and pushes to GitHub themselves.** Claude edits, builds,
+Rules are in `CLAUDE.md`. **Single-user system:** one owner login per hostel account; no staff/warden/manager logins or role screens. **The owner commits and pushes to GitHub themselves.** Claude edits, builds,
 tests, then suggests a commit message.
 
 Every phase ends with something the owner can **show a hostel owner or sell**. A phase is finished
@@ -13,7 +13,7 @@ only when its "Done when" line is true.
   slip and login message goes out by WhatsApp (`wa.me` links / Web Share).
 - **Cash is still king.** Payment modes are Cash, JazzCash, Easypaisa, Bank transfer, Raast, Other.
   Cash must be the fastest to record (one tap).
-- **Urdu + Roman Urdu + English.** Many wardens read Urdu best. Owners text in Roman Urdu.
+- **Urdu + Roman Urdu + English.** Many owners read Urdu best. Owners text in Roman Urdu.
 - **Cheap Android phones, weak 3G/4G, load-shedding.** Keep pages light, show cached data
   offline, never lose a half-filled form.
 - **Rupees only, no paisa.** Integer amounts, `Rs 12,500` style grouping.
@@ -54,7 +54,7 @@ only when its "Done when" line is true.
 **Done when:** owner has run the migrations on a dev Supabase project, the Expo app still works, and the web app works through the new membership rules.
 
 ## Phase 3: New look, Urdu and mobile layout
-*Goal: an app that feels made for Pakistani owners and wardens on a phone.*
+*Goal: an app that feels made for Pakistani hostel owners on a phone.*
 
 - [x] Design tokens as CSS variables (brand colour swappable at runtime)
 - [x] `react-i18next` with `en.json` / `ur.json`; every existing screen translated, no hard-coded strings
@@ -64,32 +64,32 @@ only when its "Done when" line is true.
 - [x] Bottom tabs on phones: **Aaj**, Tenants, Rooms, **Paisa**, More (Staff, Guests, Reports, History, Settings)
 - [x] Skeleton loaders, helpful empty states, dark mode
 
-**Done when:** a warden can switch to Urdu and use every existing screen on a cheap Android phone.
+**Done when:** an owner can switch to Urdu and use every existing screen on a cheap Android phone.
 
 ## Phase 4: Daily rent collection
 *Goal: the thing owners open the app for every morning: who owes, collect, remind.*
 
-- [ ] **"Aaj" home:** Collected / Pending this month; Today's dues, Overdue, Next 7 days; each row Call / WhatsApp / Mark paid
-- [ ] **Who owes today:** by each tenant's due day, number of days overdue, one-tap reminder
-- [ ] **Mark paid sheet:** amount prefilled, mode chips (Cash first, JazzCash, Easypaisa, Bank, Raast, Other), TID, screenshot upload
-- [ ] **Owner payment accounts** (JazzCash, Easypaisa, IBAN, Raast ID) saved in settings and shown in reminders
-- [ ] **Reminder templates** in Urdu, Roman Urdu and English, editable; per-tenant language
-- [ ] **Bulk reminder queue:** opens each overdue tenant's WhatsApp chat one by one
+- [x] **"Aaj" home:** Collected / Pending this month; Today's dues, Overdue, Next 7 days; each row Call / WhatsApp / Mark paid
+- [x] **Who owes today:** by each tenant's due day, number of days overdue, one-tap reminder
+- [x] **Mark paid sheet:** amount prefilled, mode chips (Cash first, JazzCash, Easypaisa, Bank, Raast, Other), TID, screenshot upload
+- [x] **Owner payment accounts** (JazzCash, Easypaisa, IBAN, Raast ID) saved in settings and shown in reminders
+- [x] **Reminder templates** in Urdu, Roman Urdu and English, editable; per-tenant language
+- [x] **Bulk reminder queue:** opens each overdue tenant's WhatsApp chat one by one
 
 **Done when:** an owner can see everyone who owes today and remind all of them on WhatsApp in under 2 minutes.
 
 ## Phase 5: Tenants, beds and receipts
 *Goal: full tenant life cycle from joining to leaving, with proper paperwork.*
 
-- [ ] **Visual bed map:** room cards with bed dots (green paid, amber partial, red overdue, grey vacant); tap vacant bed → add tenant
-- [ ] **3-step Add tenant:** person → room/bed → money (rent, deposit, advance, due day)
-- [ ] **Tenant profile:** photo, CNIC front/back, father/guardian name + phone, home address, institute/office, emergency contact
-- [ ] **Security deposit + advance rent:** deposit ledger, total deposits held on Aaj screen
-- [ ] **Branded receipt:** number per organization (e.g. `ALH-2026-0042`), logo, hostel, address, phone, tenant, room/bed, month, paid, balance, mode, TID, stamp; image + PDF; Urdu or English
-- [ ] **Receipt to WhatsApp:** phone → Web Share image into tenant's chat; desktop → `wa.me` with public receipt link
-- [ ] **Public receipt page:** no login, unguessable id, hostel branding only
-- [ ] **Checkout settlement:** unpaid rent, electricity, damages deducted from deposit; refund or due; settlement slip to WhatsApp
-- [ ] **Excel import** of tenants with downloadable template; full data export
+- [x] **Visual bed map:** room cards with bed dots (green paid, amber partial, red overdue, grey vacant); tap vacant bed → add tenant
+- [x] **3-step Add tenant:** person → room/bed → money (rent, deposit, advance, due day)
+- [x] **Tenant profile:** photo, CNIC front/back, father/guardian name + phone, home address, institute/office, emergency contact
+- [x] **Security deposit + advance rent:** deposit ledger, total deposits held on Aaj screen
+- [x] **Branded receipt:** number per organization (e.g. `ALH-2026-0042`), logo, hostel, address, phone, tenant, room/bed, month, paid, balance, mode, TID, stamp; image + PDF; Urdu or English
+- [x] **Receipt to WhatsApp:** phone → Web Share image into tenant's chat; desktop → `wa.me` with public receipt link
+- [x] **Public receipt page:** no login, unguessable id, hostel branding only
+- [x] **Checkout settlement:** unpaid rent, electricity, damages deducted from deposit; refund or due; settlement slip to WhatsApp
+- [x] **Excel import** of tenants with downloadable template; full data export (Excel file saved as CSV; one CSV per list for export)
 
 **Done when:** a tenant can join, pay, get a WhatsApp receipt and leave with a settlement slip, all in the app.
 
@@ -115,7 +115,7 @@ only when its "Done when" line is true.
 - [ ] Edge Function `approve-access` (service role, server-side only): creates user, organization, hostels, member, plan, expiry
 - [ ] Prefilled WhatsApp to the owner with link, email, temporary password
 - [ ] First login forces password change, then setup wizard: rooms → tenants / Excel import → payment accounts → receipt preview
-- [ ] Plan limits enforced in the database (beds, hostels, staff logins)
+- [ ] Plan limits enforced in the database (beds, hostels)
 - [ ] Expiry banner 7 days before, 7-day grace, then read-only; **Renew** reuses the payment-proof form
 - [ ] Demo organization with sample Pakistani data and a demo login for sales calls
 - [ ] Netlify wildcard subdomain steps for the owner (`*.hostelry.pk`); custom domain option on top plan
@@ -132,10 +132,9 @@ only when its "Done when" line is true.
 
 **Done when:** an owner's full month (rent + bijli + mess + expenses + salaries) comes out as one hisaab PDF.
 
-## Phase 9: Staff, safety and alerts
-*Goal: run the hostel with a team, stay legal, and get notified without opening the app.*
+## Phase 9: Safety and alerts
+*Goal: stay legal and get notified without opening the app.*
 
-- [ ] **Staff logins with roles** (manager, warden, accountant) and per-hostel access
 - [ ] **Hotel Eye-ready register** for guests and tenants (CNIC, father's name, address, CNIC photos, check-in/out), export / copy sheet
 - [ ] **Printable police tenant-registration form** with photo and CNIC
 - [ ] **Girls' hostels:** in-out log; guardian copy of reminders
@@ -143,11 +142,11 @@ only when its "Done when" line is true.
 - [ ] **Printable payment QR / account poster** for the hostel wall
 - [ ] **Push notifications:** Web Push via service worker, subscriptions in `notification_subscriptions`, Edge Function scheduled by `pg_cron` (PKT)
     - [ ] Alerts: morning dues summary, overdue tenants, payment proof uploaded, new access request (admin), plan expiring in 7 days, new complaint
-    - [ ] Settings: choose alerts, quiet hours, per-role alerts for staff
+    - [ ] Settings: choose alerts, quiet hours
     - [ ] iPhone users prompted to "Add to Home Screen" (push needs it on iOS 16.4+)
     - [ ] Same alerts saved in `notifications` and shown in the in-app bell
 
-**Done when:** a warden logs in with limited access, police/Hotel Eye paperwork prints in one click, and the owner gets a morning dues alert.
+**Done when:** police/Hotel Eye paperwork prints in one click and the owner gets a morning dues alert.
 
 ## Phase 10: Growth
 *Goal: help clients fill beds and bring more clients.*

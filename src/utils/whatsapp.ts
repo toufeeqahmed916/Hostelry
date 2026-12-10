@@ -13,10 +13,6 @@ export const toWhatsAppNumber = (phone?: string | null): string | null => {
   return digits;
 };
 
-// Messages go out in the language the owner is using the app in.
-export const rentReminderMessage = (name: string, amount: number, monthLabel: string, year: number): string =>
-  i18n.t('whatsapp.rentReminder', { name, amount: formatPKR(amount), month: `${monthLabel} ${year}` });
-
 // Guests pay in full at check-in, so this is a stay confirmation, not a
 // payment reminder.
 export const guestStayMessage = (name: string, amount: number, days: number): string =>
