@@ -12,7 +12,7 @@ additive (see `supabase/migrations/README.md`).
 ## Stack
 
 React 18, Vite, TypeScript, Tailwind, TanStack Query, react-i18next, vite-plugin-pwa,
-Supabase (Postgres, Auth, Row Level Security, Storage, Edge Functions, pg_cron), Netlify.
+Supabase (Postgres, Auth, Row Level Security, Storage, Edge Functions, pg_cron), Vercel (Netlify config also included).
 
 ## Run on your PC
 

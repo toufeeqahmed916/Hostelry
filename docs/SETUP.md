@@ -1,6 +1,6 @@
 # Hostelry setup guide (one-time steps for the owner)
 
-Everything you must do by hand in Supabase and Netlify, in one place. Do the steps in order.
+Everything you must do by hand in Supabase and Vercel, in one place. Do the steps in order.
 Steps you have already done can be skipped. Claude never runs SQL on the live project; you do.
 
 ## 1. Database updates
@@ -37,10 +37,10 @@ every admin action from them anyway.
    **Prevent use of leaked passwords** if your plan shows it.
 3. **Authentication → Sign In / Providers**: make sure Google and every other provider is OFF.
 4. **Authentication → URL Configuration**: *Site URL* = your live address
-   (for example `https://hostelry.netlify.app`). Add the same address followed by `/**`
+   (for example `https://hostelry-xxxx.vercel.app`). Add the same address followed by `/**`
    to *Redirect URLs*. Remove `localhost` entries once you go live.
 5. **Project Settings → API**: never copy the `service_role` key anywhere. Only the `anon` key
-   goes into Netlify.
+   goes into Vercel.
 6. **Database → Backups**: check that daily backups are on.
 
 ## 4. Approve-access function (makes client logins)
@@ -65,21 +65,24 @@ values ('https://YOUR-REF.supabase.co/functions/v1/send-push', 'YOUR-PUSH_SECRET
 on conflict (id) do update set function_url = excluded.function_url, secret = excluded.secret;
 ```
 
-## 6. Netlify (hosting)
+## 6. Vercel (hosting)
 
-1. <https://app.netlify.com> → **Add new site → Import an existing project** → GitHub →
-   `Hostelry`. Build command `npm run build`, publish directory `dist` (from `netlify.toml`).
-2. **Site configuration → Environment variables**, add:
-   - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (same as your `.env`)
+1. <https://vercel.com> → **Sign Up / Log in with GitHub** → allow Vercel to see the `Hostelry` repo.
+2. **Add New… → Project** → `Hostelry` → **Import**.
+3. Framework Preset: **Vite**. Build command `npm run build`, output `dist` (both come from
+   `vercel.json`; leave them as they are). Root directory: `./`.
+4. Open **Environment Variables** and add (all environments):
+   - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (same as your `.env`, the **anon** key only)
    - `VITE_VAPID_PUBLIC_KEY` (the **public** push key only)
    - `VITE_SALES_WHATSAPP` (optional, `923XXXXXXXXX`)
-   - `VITE_ROOT_DOMAIN` (only after you own a domain, see step 8)
-3. **Deploys → Trigger deploy**.
-4. `netlify.toml` already sends the security headers (no framing by other sites, scripts only
-   from your site, receipt links never leaked). Check them after deploying at
-   <https://securityheaders.com>: you should get an **A**.
+   - `VITE_ROOT_DOMAIN`: leave out until you own a domain (step 8)
+5. **Deploy**. Your address will look like `https://hostelry-xxxx.vercel.app`.
+6. Every `git push` to `main` deploys again by itself. After changing an environment
+   variable: **Deployments → ⋯ on the latest → Redeploy**.
+7. `vercel.json` already sends the security headers. Check at <https://securityheaders.com>
+   (grade **A**).
 
-`vercel.json` has the same settings in case you ever move to Vercel.
+(`netlify.toml` has the same settings if you ever move to Netlify.)
 
 ## 7. First run
 
@@ -93,12 +96,16 @@ on conflict (id) do update set function_url = excluded.function_url, secret = ex
 
 ## 8. Later: your own domain (`alhamd.hostelry.pk`)
 
-1. Netlify → **Domain management** → add `hostelry.pk` and `*.hostelry.pk` (the wildcard needs
-   Netlify DNS: change the nameservers where you bought the domain).
-2. Add environment variable `VITE_ROOT_DOMAIN` = `hostelry.pk` → redeploy.
-3. Supabase → **Authentication → URL Configuration**: *Site URL* `https://hostelry.pk`, add
-   `https://*.hostelry.pk/**` to *Redirect URLs*.
-4. `/admin` → Settings → live app address `https://hostelry.pk`.
+1. Vercel → your project → **Settings → Domains** → add `hostelry.pk`, then `*.hostelry.pk`.
+2. The wildcard needs Vercel's nameservers: where you bought the domain, set them to
+   `ns1.vercel-dns.com` and `ns2.vercel-dns.com` (can take a few hours).
+3. **Settings → Environment Variables** → add `VITE_ROOT_DOMAIN` = `hostelry.pk` → Redeploy.
+4. Supabase → **Authentication → URL Configuration**: *Site URL* `https://hostelry.pk`, add
+   `https://hostelry.pk/**` and `https://*.hostelry.pk/**` to *Redirect URLs*.
+5. `/admin` → Settings → live app address `https://hostelry.pk`.
+
+A Pro client's own domain (e.g. `app.alhamdhostel.com`): add it in Vercel → Domains, the client
+adds a CNAME to `cname.vercel-dns.com`, then give them `https://app.alhamdhostel.com/h/their-link`.
 
 ## Checks you can run any time
 
