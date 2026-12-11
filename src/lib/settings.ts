@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { isMissingInDatabase, throwIfError } from './errors';
+import { throwIfError } from './errors';
 import type { Hostel } from '../types';
 
 // ---------- Hostel row (account record used for activation) ----------

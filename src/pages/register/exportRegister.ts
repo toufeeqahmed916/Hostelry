@@ -37,11 +37,14 @@ th{background:#eee}</style></head><body><h1>${esc(hostelName)} · ${esc(i18n.t('
 <p>${esc(i18n.t('register.printedOn', { date: todayISO(), count: rows.length }))}</p>
 <table><thead><tr><th>#</th>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
 <tbody>${body.map((r, i) => `<tr><td>${i + 1}</td>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>
-<script>window.onload=function(){window.print()}</script></body></html>`;
+</body></html>`;
   const w = window.open('', '_blank');
   if (!w) return false;
   w.document.open();
   w.document.write(html);
   w.document.close();
+  // Printed from here, not by a script inside the page: the site's security rules block inline scripts.
+  w.focus();
+  setTimeout(() => w.print(), 250);
   return true;
 };

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { Session } from '@supabase/supabase-js';
 import * as auth from '../lib/auth';
 import { getHostelForUser } from '../lib/settings';
-import i18n, { currentLanguage, isLang, savedLanguage, setLanguage } from '../i18n';
+import i18n, { currentLanguage, isLang, setLanguage } from '../i18n';
 import { Hostel } from '../types';
 import { isOnboardingDone } from '../lib/settings';
 import { clearOfflineData } from '../lib/queryClient';
@@ -36,8 +36,7 @@ const applyPreferredLanguage = async (session: Session) => {
   if (isLang(own) && own !== currentLanguage()) await setLanguage(own);
 };
 
-// Exported only so the dev preview (preview-ui.html) can pass a sample owner.
-export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 // Matches the mobile app: if the browser hasn't been opened in over
 // 15 days, sign out automatically rather than leaving a stale session

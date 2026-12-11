@@ -11,7 +11,7 @@
 //
 // Secrets to set (Supabase → Edge Functions → Secrets): VAPID_PUBLIC_KEY,
 // VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:you@example.com), PUSH_SECRET.
-// Deploy with "Verify JWT" turned OFF. Steps: docs/PHASE8_9_REPORT.md.
+// Deploy with "Verify JWT" turned OFF. Steps: docs/SETUP.md step 5.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 

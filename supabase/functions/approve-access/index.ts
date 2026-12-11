@@ -12,7 +12,7 @@
 //   4. returns the email + temporary password so the admin can WhatsApp them.
 // If step 3 fails, the new login is removed again so nothing is left half made.
 //
-// Deploy: see docs/PHASE7_REPORT.md (Supabase dashboard → Edge Functions).
+// Deploy: see docs/SETUP.md step 4 (Supabase dashboard → Edge Functions).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const cors = {

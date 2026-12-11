@@ -131,7 +131,7 @@ only when its "Done when" line is true.
 - [x] **Monthly hisaab PDF:** collected, pending list, expenses by category, salaries, profit, deposits held; download + WhatsApp share; Urdu or English
 
 **Done when:** an owner's full month (rent + bijli + mess + expenses + salaries) comes out as one hisaab PDF.
-See `docs/PHASE8_9_REPORT.md` for what was built and the owner's setup steps.
+Owner setup steps for these phases are in `docs/SETUP.md`.
 
 ## Phase 9: Safety and alerts
 *Goal: stay legal and get notified without opening the app.*
@@ -160,6 +160,16 @@ See `docs/PHASE8_9_REPORT.md` for what was built and the owner's setup steps.
 - [x] Monthly hostel health card (occupancy, collection rate, top overdue, profit vs last month)
 
 **Done when:** a client can post a vacancy card and receive WhatsApp enquiries from the public page.
+
+---
+
+## Final cleanup and security (before going live)
+
+- [x] Removed unused files (dev preview, Expo icons, old phase reports); one setup guide `docs/SETUP.md`
+- [x] Security headers on every page (CSP, no framing, referrer, HSTS) in `netlify.toml` and `vercel.json`
+- [x] `0016_security_hardening.sql`: logos bucket no longer accepts SVG
+- [ ] Owner: Supabase security settings (sign-ups off, password length) from `docs/SETUP.md` step 3
+- [ ] Owner: manual testing from `Desktop/hostelry-testing-checklist.md`, then deploy
 
 ---
 

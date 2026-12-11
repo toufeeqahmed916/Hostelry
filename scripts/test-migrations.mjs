@@ -489,5 +489,8 @@ ok((await q(`select count(*)::int c from notifications where user_id = '${ADMIN}
 ok((await q(`select kick_push_sender() k`))[0].k === false, 'push sender waits quietly until pg_net and push_config are set up');
 ok((await q(`select count(*)::int c from cron.job where jobname in ('hostelry-daily-alerts', 'hostelry-push')`))[0].c === 2, 'daily alerts (09:00 PKT) and push check are scheduled');
 
+console.log('▶ 0016 — security hardening');
+ok(!(await q(`select allowed_mime_types m from storage.buckets where id = 'logos'`))[0].m.includes('image/svg+xml'), 'logos no longer accept SVG files (they can hide scripts)');
+
 console.log(`\n${fail === 0 ? 'ALL PASSED' : 'FAILURES'}: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

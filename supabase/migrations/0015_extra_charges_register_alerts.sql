@@ -12,7 +12,7 @@
 --
 -- Additive and safe to run more than once. Needs pg_cron (already on since 0004).
 -- Push delivery also needs pg_net and the send-push function: see
--- docs/PHASE8_9_REPORT.md. Without them, alerts still show in the bell.
+-- docs/SETUP.md step 5. Without them, alerts still show in the bell.
 -- ============================================================
 
 -- ---------- 1. extra charges ----------

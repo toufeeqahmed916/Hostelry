@@ -8,7 +8,7 @@ Every file is:
   renames anything the Expo app uses (`0007` only removes one function; see below);
 - **safe to run twice**: running a file again does no harm;
 - **tested**: `npm run test:db` runs all of them, twice, in a local test database and
-  checks 58 things (rent maths, who can see what, uploads). Nothing is sent anywhere.
+  checks 160 things (rent maths, who can see what, uploads). Nothing is sent anywhere.
 
 ## Recommended: try them on a free test project first
 
@@ -79,7 +79,7 @@ order by start_time desc limit 5;
 
 ## Later files
 
-- `0013`, `0014`: see `docs/PHASE7_REPORT.md`.
-- `0015_extra_charges_register_alerts.sql` (extra charges, Hotel Eye register, alerts):
-  SQL Editor → New query → paste → **Run**. Push alerts on phones need a few more
-  steps; see `docs/PHASE8_9_REPORT.md`.
+- `0010` to `0016`: run each one in number order the same way (New query → paste → **Run**).
+- `0016_security_hardening.sql`: stops SVG files being uploaded as logos. Takes one second.
+- The extra one-time steps (admin login, the two Edge Functions, push keys, security
+  settings) are in `docs/SETUP.md`.
