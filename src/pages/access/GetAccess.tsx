@@ -10,7 +10,8 @@ import { getPlans, getPlatformSettings, submitAccessRequest } from '../../lib/ac
 import { amountFor, EMAIL_RE } from '../../domain/access';
 import { normalizePhone, validatePhone } from '../../domain/validation';
 import { formatPKR } from '../../utils/format';
-import AccessShell, { IconInput } from './AccessShell';
+import { buildWhatsAppLink } from '../../utils/whatsapp';
+import AccessShell, { IconInput, WhatsAppIcon } from './AccessShell';
 import PlanCard from './PlanCard';
 import PaymentProof, { accountsFor, type ProofValue } from './PaymentProof';
 import AccessDone from './AccessDone';
@@ -131,6 +132,17 @@ export default function GetAccess() {
           >
             {cta}
           </button>
+          {key === 'plan' && whatsapp && (
+            <a
+              href={buildWhatsAppLink(whatsapp, t('access.whatsappMessage')) ?? '#'}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 w-full h-12 rounded-full bg-[#25D366] text-white font-bold text-body-md flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+            >
+              <WhatsAppIcon />
+              {t('access.getOnWhatsapp')}
+            </a>
+          )}
           {key === 'plan' && <p className="text-center text-xs text-on-surface-variant mt-2">{t('access.noMonthly')}</p>}
         </>
       }
@@ -143,7 +155,7 @@ export default function GetAccess() {
               <h1 className="font-headline-md text-headline-md mt-3 leading-tight">{t('access.title')}</h1>
               <p className="text-body-sm text-on-surface-variant mt-1.5 max-w-xs">{t('access.subtitle')}</p>
             </div>
-            {plans.isError ? <p className="text-body-sm text-error text-center">{t('admin.loadFailed')}</p> : <PlanCard plan={plan} />}
+            {plans.isError ? <p className="text-body-sm text-error text-center">{t('admin.loadFailed')}</p> : <PlanCard plan={plan} loading={plans.isLoading} />}
           </>
         )}
 

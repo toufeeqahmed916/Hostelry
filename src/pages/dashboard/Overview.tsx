@@ -102,9 +102,9 @@ export default function Overview() {
         <p className="text-xs text-on-surface-variant mt-3">{periodLabel(period, MONTH_NAMES, t('period.allTime'))}</p>
         <div className="grid grid-cols-3 gap-2 mt-2">
           {money.map((m) => (
-            <div key={m.icon} className="rounded-2xl bg-surface-container-low p-3 min-w-0">
+            <div key={m.icon} className="rounded-2xl bg-surface-container-low px-2.5 py-3 min-w-0">
               <span className={`material-symbols-outlined ${m.cls}`} style={{ fontSize: 18 }}>{m.icon}</span>
-              <p className={`font-bold text-body-sm truncate mt-0.5 ${m.cls}`}>{formatPKR(m.value)}</p>
+              <p className={`font-bold text-[12px] min-[400px]:text-body-sm truncate mt-0.5 ${m.cls}`}>{formatPKR(m.value)}</p>
               <p className="text-[11px] text-on-surface-variant truncate">{m.label}</p>
             </div>
           ))}

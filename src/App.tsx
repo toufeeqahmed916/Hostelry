@@ -24,6 +24,10 @@ const StaffDetailPage = lazy(() => import('./pages/staff/StaffDetailPage'));
 const GuestsPage = lazy(() => import('./pages/guests/GuestsPage'));
 const GuestDetailPage = lazy(() => import('./pages/guests/GuestDetailPage'));
 const ReportsPage = lazy(() => import('./pages/reports/ReportsPage'));
+const HisaabPage = lazy(() => import('./pages/reports/hisaab/HisaabPage'));
+const VacancyPage = lazy(() => import('./pages/growth/VacancyPage'));
+const HealthPage = lazy(() => import('./pages/growth/HealthPage'));
+const RegisterPage = lazy(() => import('./pages/register/RegisterPage'));
 const HistoryPage = lazy(() => import('./pages/history/HistoryPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const MorePage = lazy(() => import('./pages/MorePage'));
@@ -126,6 +130,10 @@ export default function App() {
       <Route path="/guests" element={<ProtectedRoute><GuestsPage /></ProtectedRoute>} />
       <Route path="/guests/:guestId" element={<ProtectedRoute><GuestDetailPage /></ProtectedRoute>} />
       <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
+      <Route path="/reports/hisaab" element={<ProtectedRoute><HisaabPage /></ProtectedRoute>} />
+      <Route path="/register" element={<ProtectedRoute><RegisterPage /></ProtectedRoute>} />
+      <Route path="/vacancy" element={<ProtectedRoute><VacancyPage /></ProtectedRoute>} />
+      <Route path="/reports/health" element={<ProtectedRoute><HealthPage /></ProtectedRoute>} />
 <Route path="/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
 <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
 <Route path="/more" element={<ProtectedRoute><MorePage /></ProtectedRoute>} />

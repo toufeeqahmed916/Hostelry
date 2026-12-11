@@ -76,7 +76,7 @@ export const receiptLanguageFor = (student: Pick<Student, 'reminderLanguage'>, a
   student.reminderLanguage === 'ur' ? 'ur' : student.reminderLanguage ? 'en' : appLang === 'ur' ? 'ur' : 'en';
 
 // ---------- branding (cached for the session) ----------
-interface Brand {
+export interface Brand {
   hostelName: string;
   hostelPhone: string | null;
   hostelAddress: string | null;
@@ -114,7 +114,7 @@ const loadBrand = async (hostelId: string, organizationId?: string | null): Prom
   return brand;
 };
 
-const getBrand = (hostelId: string, organizationId?: string | null) => {
+export const getBrand = (hostelId: string, organizationId?: string | null) => {
   const key = `${hostelId}:${organizationId ?? ''}`;
   if (!brandCache.has(key)) {
     brandCache.set(

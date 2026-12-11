@@ -63,7 +63,7 @@ export default function RentRow({
   const state = paid === undefined ? null : paid ? 'paid' : isPartiallyPaid ? 'partial' : 'unpaid';
   const TONE = { paid: 'text-success-green', partial: 'text-pending-amber', unpaid: 'text-error' } as const;
   const TILE = { paid: 'bg-tint-green text-ink-green', partial: 'bg-tint-amber text-ink-amber', unpaid: 'bg-tint-red text-ink-red' } as const;
-  const round = 'w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-transform';
+  const round = 'w-8 h-8 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-transform';
 
   return (
     <div className="flex items-center gap-3 px-md py-3">
@@ -71,17 +71,13 @@ export default function RentRow({
         <span className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${state ? TILE[state] : 'bg-surface-container'}`}>{getInitials(student.name)}</span>
         <span className="flex-1 min-w-0">
           <span className="block text-body-sm font-bold truncate">{student.name}</span>
-          <span className="block text-xs text-on-surface-variant truncate">{[student.roomName, statusText].filter(Boolean).join(' · ')}</span>
+          <span className="block text-xs truncate">
+            <span className="font-bold">{formatPKR(amount)}</span>
+            {state && <span className={`font-semibold ${TONE[state]}`}> · {state === 'paid' ? t('common.paid') : state === 'partial' ? t('finance.partial') : t('common.unpaid')}</span>}
+          </span>
+          <span className="block text-[11px] text-on-surface-variant truncate">{[student.roomName, statusText].filter(Boolean).join(' · ')}</span>
         </span>
       </Link>
-      <span className="text-end shrink-0">
-        <span className="block font-bold text-body-sm">{formatPKR(amount)}</span>
-        {state && (
-          <span className={`block text-[11px] font-semibold ${TONE[state]}`}>
-            {state === 'paid' ? t('common.paid') : state === 'partial' ? t('finance.partial') : t('common.unpaid')}
-          </span>
-        )}
-      </span>
       {period && payment && !payment.paid && (
         <>
           {reminderLink && (

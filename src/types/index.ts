@@ -109,6 +109,8 @@ export interface Payment {
   payMode?: PayMode | null; // how it was paid (migration 0009)
   tid?: string | null; // JazzCash / Easypaisa / bank transaction id
   proofPath?: string | null; // screenshot in the payment-proofs bucket
+  extraCharges: number; // part of `amount` the owner added this month (migration 0015)
+  extraNote?: string | null; // what the extra charges were for
   createdAt: string;
 }
 
@@ -184,6 +186,8 @@ export interface Guest {
   checkOutDate: string;
   active: boolean;
   notes?: string;
+  fatherName?: string | null; // for the Hotel Eye register (migration 0015)
+  homeAddress?: string | null;
   createdAt: string;
 }
 

@@ -250,3 +250,52 @@ export const savePlan = async (p: Plan) => {
     .eq('id', p.id);
   throwIfError(error);
 };
+
+// ---------- Add a client yourself ----------
+// For owners who talk on WhatsApp and pay you directly. Saves it as a request
+// (so it shows in your records), then approves it straight away with the same
+// approve-access function: login, workspace, plan, WhatsApp message.
+export interface ManualClient {
+  ownerName: string;
+  hostelName: string;
+  city: string;
+  whatsapp: string; // 923XXXXXXXXX
+  email: string;
+  plan: string;
+  amount: number;
+  paidVia: 'cash' | 'jazzcash' | 'easypaisa' | 'bank' | 'raast';
+  reference: string; // transaction id or a note
+  proof: File | null;
+}
+
+export const addClientYourself = async (c: ManualClient): Promise<Approved> => {
+  let proofPath: string | null = null;
+  if (c.proof) {
+    const { compressImage } = await import('../utils/image');
+    const isPdf = c.proof.type === 'application/pdf';
+    const file = isPdf ? c.proof : await compressImage(c.proof);
+    proofPath = `access-requests/${crypto.randomUUID()}/payment.${isPdf ? 'pdf' : 'jpg'}`;
+    const up = await supabase.storage.from('payment-proofs').upload(proofPath, file, { contentType: file.type, upsert: false });
+    throwIfError(up.error);
+  }
+  const id = crypto.randomUUID();
+  const ref = c.reference.trim();
+  const { error } = await supabase.from('access_requests').insert({
+    id,
+    owner_name: c.ownerName.trim(),
+    hostel_names: [c.hostelName.trim().replace(/\s+/g, ' ')],
+    city: c.city.trim(),
+    whatsapp: c.whatsapp,
+    email: c.email.trim().toLowerCase(),
+    plan: c.plan,
+    months: 1,
+    amount: c.amount,
+    // "Cash" is not a payment-method value in the table; it is kept in the reference.
+    payment_method: c.paidVia === 'cash' ? null : c.paidVia,
+    transaction_id: c.paidVia === 'cash' ? (ref ? `Cash: ${ref}` : 'Cash') : ref || null,
+    payment_proof_path: proofPath,
+    kind: 'new',
+  });
+  throwIfError(error);
+  return approveRequest(id);
+};

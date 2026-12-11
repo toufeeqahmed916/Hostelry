@@ -38,3 +38,6 @@ export const availableBedsForRoom = (
   const takenBeds = new Set(occupants.filter((o) => o.bed !== keepBed).map((o) => o.bed));
   return allBedsForRoom(bedCount).filter((b) => !takenBeds.has(b));
 };
+
+// Beds are saved as "Bed A"; labels like "Bed {{bed}}" need just "A".
+export const bedShort = (bed: string): string => bed.replace(/^bed\s+/i, '');

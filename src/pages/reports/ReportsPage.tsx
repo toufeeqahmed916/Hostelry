@@ -1,21 +1,28 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { valueLabel } from '../../i18n/labels';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import AppLayout from '../../components/layout/AppLayout';
-import { StatCard } from '../../components/ui/Field';
+import { HeroCard, HeroTile, ListCard, Segmented } from '../../components/ui/kit';
+import { categoryLook } from '../finance/categoryLook';
 import { useAuth } from '../../contexts/AuthContext';
 import { getAllExpenses } from '../../lib/expenses';
 import { getAllGuests } from '../../lib/guests';
 import { getAllPayments } from '../../lib/payments';
 import { getAllStudents } from '../../lib/tenants';
 import { getExpenseBreakdown, getRevenueTrend } from '../../lib/reports';
-import { formatPKR } from '../../utils/format';
+import { formatPKR, getInitials } from '../../utils/format';
+import { bedShort } from '../../utils/beds';
 
+// Reports: totals since the start, a 6-month chart, then expenses by type or who has not paid.
 export default function ReportsPage() {
   const { hostel } = useAuth();
   const { t } = useTranslation();
   const hostelId = hostel!.id;
+  const [tab, setTab] = useState<'expenses' | 'unpaid'>('expenses');
+  const navigate = useNavigate();
 
   const trendQ = useQuery({ queryKey: ['revenue-trend', hostelId], queryFn: () => getRevenueTrend(hostelId, 6) });
   const breakdownQ = useQuery({ queryKey: ['expense-breakdown', hostelId], queryFn: () => getExpenseBreakdown(hostelId) });
@@ -56,34 +63,68 @@ export default function ReportsPage() {
     URL.revokeObjectURL(url);
   };
 
+  const net = lifetimeCollected - lifetimeExpenses;
+  const breakdownTotal = breakdown.reduce((sum, b) => sum + b.amount, 0);
+
   return (
-    <AppLayout title={t('nav.reports')}>
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-md">
-        <button
-          onClick={handleExportCsv}
-          className="px-5 py-2.5 bg-primary text-on-primary rounded-full font-label-md text-label-md flex items-center gap-2 w-fit"
-        >
+    <AppLayout
+      title={t('nav.reports')}
+      actions={
+        <button onClick={handleExportCsv} className="hidden md:flex px-4 py-2.5 bg-on-chrome text-chrome rounded-lg font-label-md text-label-md items-center gap-2 whitespace-nowrap">
           <span className="material-symbols-outlined" style={{ fontSize: 18 }}>download</span>
           {t('reports.export')}
         </button>
+      }
+    >
+      {/* Since you started: what came in, what went out, and what is left */}
+      <HeroCard tone="from-emerald-700 to-teal-900">
+        <p className="text-xs opacity-80">{t('reports.netTitle')}</p>
+        <p className="font-currency-display text-[30px] leading-tight truncate">{formatPKR(net)}</p>
+        <div className="grid grid-cols-3 gap-2 mt-4">
+          <HeroTile icon="south_west" tone="text-emerald-300" value={formatPKR(lifetimeCollected)} label={t('reports.inShort')} />
+          <HeroTile icon="north_east" tone="text-rose-300" value={formatPKR(lifetimeExpenses)} label={t('reports.outShort')} />
+          <HeroTile icon="hourglass_top" tone="text-amber-300" value={formatPKR(lifetimePending)} label={t('reports.pendingShort')} />
+        </div>
+      </HeroCard>
+
+      {/* Monthly hisaab PDF and the Hotel Eye register */}
+      <div className="grid grid-cols-2 gap-2">
+        {[
+          { to: '/reports/hisaab', icon: 'picture_as_pdf', tone: 'from-rose-500 to-red-600', title: t('hisaab.title'), sub: t('hisaab.cardSub') },
+          { to: '/register', icon: 'badge', tone: 'from-sky-500 to-blue-600', title: t('register.title'), sub: t('register.cardSub') },
+          { to: '/reports/health', icon: 'monitor_heart', tone: 'from-pink-500 to-rose-600', title: t('growth.health.title'), sub: t('growth.tools.healthSub') },
+          { to: '/vacancy', icon: 'campaign', tone: 'from-violet-500 to-purple-600', title: t('growth.vacancy.title'), sub: t('growth.tools.vacancySub') },
+        ].map((c) => (
+          <button key={c.to} onClick={() => navigate(c.to)} className="bg-surface-card rounded-3xl p-md custom-shadow text-start active:scale-[0.98] transition-transform">
+            <span className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${c.tone} text-white flex items-center justify-center`}>
+              <span className="material-symbols-outlined">{c.icon}</span>
+            </span>
+            <p className="font-bold text-body-md mt-2">{c.title}</p>
+            <p className="text-xs text-on-surface-variant">{c.sub}</p>
+          </button>
+        ))}
       </div>
 
-      <section className="flex flex-wrap gap-card-gap">
-        <StatCard label={t('reports.lifetimeCollected')} value={formatPKR(lifetimeCollected)} icon="payments" accent="text-success-green" />
-        <StatCard label={t('reports.lifetimePending')} value={formatPKR(lifetimePending)} icon="hourglass_top" accent="text-pending-amber" />
-        <StatCard label={t('reports.lifetimeExpenses')} value={formatPKR(lifetimeExpenses)} icon="receipt_long" accent="text-error-red" />
-        <StatCard label={t('reports.tenantsUnpaid')} value={String(unpaidStudents.length)} icon="person_alert" />
-      </section>
+      <button onClick={handleExportCsv} className="md:hidden w-full py-3 rounded-full bg-surface-card border border-border-subtle font-semibold text-body-sm flex items-center justify-center gap-2 custom-shadow">
+        <span className="material-symbols-outlined" style={{ fontSize: 18 }}>download</span>
+        {t('reports.export')}
+      </button>
 
-      <section className="bg-surface-card rounded-xl p-md custom-shadow">
-        <h3 className="font-headline-sm text-headline-sm mb-4">{t('reports.trendTitle')}</h3>
-        <div className="h-64">
+      <section className="bg-surface-card rounded-3xl p-md custom-shadow">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <h3 className="font-headline-sm text-headline-sm">{t('reports.trendTitle')}</h3>
+          <div className="flex items-center gap-3 text-[11px] text-on-surface-variant">
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-primary" />{t('finance.collected')}</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-accent-red" />{t('dashboard.expenses')}</span>
+          </div>
+        </div>
+        <div className="h-56">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={trend} barGap={4}>
               <CartesianGrid vertical={false} stroke="rgb(var(--c-border-subtle))" />
-              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'rgb(var(--c-on-surface-variant))' }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'rgb(var(--c-on-surface-variant))' }} width={40} />
-              <Tooltip formatter={(v: number) => formatPKR(v)} cursor={{ fill: 'rgb(var(--c-surface-container))' }} />
+              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'rgb(var(--c-on-surface-variant))' }} />
+              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'rgb(var(--c-on-surface-variant))' }} width={44} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
+              <Tooltip formatter={(v: number) => formatPKR(v)} cursor={{ fill: 'rgb(var(--c-surface-container))' }} contentStyle={{ borderRadius: 12, border: 'none' }} />
               <Bar dataKey="collected" name={t('finance.collected')} fill="rgb(var(--c-primary))" radius={[6, 6, 0, 0]} />
               <Bar dataKey="expenses" name={t('dashboard.expenses')} fill="rgb(var(--c-accent-red))" radius={[6, 6, 0, 0]} />
             </BarChart>
@@ -91,36 +132,67 @@ export default function ReportsPage() {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-md">
-        <div className="bg-surface-card rounded-xl p-md custom-shadow">
-          <h3 className="font-headline-sm text-headline-sm mb-3">{t('reports.breakdown')}</h3>
-          {breakdown.length === 0 && <p className="text-body-sm text-on-surface-variant">{t('reports.noExpenses')}</p>}
-          <ul className="divide-y divide-border-subtle">
-            {breakdown.map((b) => (
-              <li key={b.category} className="flex items-center justify-between py-2.5">
-                <span className="text-body-sm">{valueLabel('expenseCategory', b.category)}</span>
-                <span className="font-semibold text-body-sm text-error-red">{formatPKR(b.amount)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      <Segmented
+        value={tab}
+        onChange={setTab}
+        options={[
+          { key: 'expenses', label: t('reports.breakdown'), icon: 'pie_chart' },
+          { key: 'unpaid', label: t('reports.unpaidShort', { count: unpaidStudents.length }), icon: 'person_alert' },
+        ]}
+      />
 
-        <div className="bg-surface-card rounded-xl p-md custom-shadow">
-          <h3 className="font-headline-sm text-headline-sm mb-3">{t('reports.unpaidTitle')}</h3>
-          {unpaidStudents.length === 0 && <p className="text-body-sm text-on-surface-variant">{t('reports.allPaid')}</p>}
-          <ul className="divide-y divide-border-subtle">
+      <div key={tab} className="animate-[fadeUp_.25s_ease-out]">
+        {tab === 'expenses' ? (
+          breakdown.length === 0 ? (
+            <p className="text-body-sm text-on-surface-variant text-center py-lg">{t('reports.noExpenses')}</p>
+          ) : (
+            <ListCard>
+              {breakdown.map((b) => {
+                const look = categoryLook(b.category);
+                const pct = breakdownTotal ? Math.round((b.amount / breakdownTotal) * 100) : 0;
+                return (
+                  <div key={b.category} className="flex items-center gap-3 px-md py-3">
+                    <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${look.tone}`}>
+                      <span className="material-symbols-outlined" style={{ fontSize: 20 }}>{look.icon}</span>
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-body-sm font-semibold truncate">{valueLabel('expenseCategory', b.category)}</p>
+                        <p className="text-body-sm font-bold shrink-0">{formatPKR(b.amount)}</p>
+                      </div>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <div className="flex-1 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div className="h-full rounded-full bg-accent-red" style={{ width: `${pct}%` }} />
+                        </div>
+                        <span className="text-[11px] text-on-surface-variant w-8 text-end">{pct}%</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </ListCard>
+          )
+        ) : unpaidStudents.length === 0 ? (
+          <div className="text-center py-lg">
+            <span className="material-symbols-outlined text-success-green" style={{ fontSize: 36, fontVariationSettings: "'FILL' 1" }}>verified</span>
+            <p className="text-body-sm text-on-surface-variant mt-1">{t('reports.allPaid')}</p>
+          </div>
+        ) : (
+          <ListCard>
             {unpaidStudents.map((s) => (
-              <li key={s.id} className="flex items-center justify-between py-2.5">
-                <div>
-                  <p className="text-body-sm font-medium">{s.name}</p>
-                  <p className="text-xs text-on-surface-variant">{[s.roomName, t('tenants.bedLabel', { bed: s.bed })].filter(Boolean).join(' · ')}</p>
-                </div>
-                <span className="font-semibold text-body-sm">{formatPKR(s.rent)}</span>
-              </li>
+              <Link key={s.id} to={`/students/${s.id}`} className="flex items-center gap-3 px-md py-3 hover:bg-surface-container-low">
+                <span className="w-10 h-10 rounded-xl bg-tint-red text-ink-red flex items-center justify-center font-bold text-sm shrink-0">{getInitials(s.name)}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-body-sm font-bold truncate">{s.name}</span>
+                  <span className="block text-xs text-on-surface-variant truncate">{[s.roomName, t('tenants.bedLabel', { bed: bedShort(s.bed) })].filter(Boolean).join(' · ')}</span>
+                </span>
+                <span className="font-bold text-body-sm">{formatPKR(s.rent)}</span>
+                <span className="material-symbols-outlined text-outline-variant rtl-flip" style={{ fontSize: 18 }}>chevron_right</span>
+              </Link>
             ))}
-          </ul>
-        </div>
-      </section>
+          </ListCard>
+        )}
+      </div>
     </AppLayout>
   );
 }

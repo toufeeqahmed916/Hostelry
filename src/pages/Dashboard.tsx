@@ -19,6 +19,7 @@ import { computeIncomeAndPending, getCurrentPeriod } from '../domain/period';
 import { formatPKR, monthName } from '../utils/format';
 import DuesBoard from './dashboard/DuesBoard';
 import Overview from './dashboard/Overview';
+import GrowthTools from './dashboard/GrowthTools';
 
 const QUICK = [
   { label: 'dashboard.addTenant', icon: 'person_add', tone: 'from-emerald-400 to-green-600', to: '/students' },
@@ -77,10 +78,10 @@ export default function Dashboard() {
       <div className="md:hidden -mb-2"><HostelSwitcher tone="surface" /></div>
       <section className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-headline-md text-headline-md truncate">
+          <h1 className="font-headline-md text-headline-md leading-tight">
             {ownerName ? t('dashboard.greetingName', { name: ownerName }) : t('dashboard.greeting')}
           </h1>
-          <p className="text-body-sm text-on-surface-variant mt-0.5 truncate">{t('dashboard.subtitle', { hostel: hostelName || t('dashboard.yourHostel') })}</p>
+          <p className="text-body-sm text-on-surface-variant mt-0.5">{t('dashboard.subtitle', { hostel: hostelName || t('dashboard.yourHostel') })}</p>
         </div>
       </section>
 
@@ -102,9 +103,9 @@ export default function Dashboard() {
             </div>
             <div className="grid grid-cols-3 gap-2 mt-4 relative">
               {tiles.map((x) => (
-                <div key={x.icon} className="rounded-2xl bg-on-primary/10 px-3 py-2.5 min-w-0">
+                <div key={x.icon} className="rounded-2xl bg-on-primary/10 px-2.5 py-2.5 min-w-0">
                   <span className={`material-symbols-outlined ${x.tone}`} style={{ fontSize: 18 }}>{x.icon}</span>
-                  <p className="font-bold text-body-sm truncate mt-0.5">{x.value}</p>
+                  <p className="font-bold text-[12px] min-[400px]:text-body-sm truncate mt-0.5">{x.value}</p>
                   <p className="text-[11px] opacity-70 truncate">{x.label}</p>
                 </div>
               ))}
@@ -126,6 +127,8 @@ export default function Dashboard() {
               </button>
             ))}
           </section>
+
+          <GrowthTools />
 
           <DuesBoard dues={dues} loading={loading} />
         </div>

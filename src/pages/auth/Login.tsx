@@ -162,8 +162,8 @@ export default function Login() {
 
         {/* No self sign-up: owners ask for access and pay; Hostelry approves (main site only) */}
         {!ownApp && (
-          <Link to="/get-access" className="mt-lg w-full plan-glow rounded-2xl p-[1.5px] block active:scale-[0.99] transition-transform">
-            <span className="flex items-center gap-3 rounded-[15px] bg-surface-card px-4 py-3.5">
+          <Link to="/get-access" className="mt-lg w-full rounded-2xl block bg-surface-card border border-border-subtle custom-shadow active:scale-[0.99] transition-transform">
+            <span className="flex items-center gap-3 px-4 py-3.5">
               <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-300 to-orange-500 text-white flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>workspace_premium</span>
               </span>

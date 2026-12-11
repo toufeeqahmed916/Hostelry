@@ -11,7 +11,7 @@ import { isPlatformAdmin } from '../lib/admin';
 
 const CURRENT_KEY = 'hostelry_current_hostel';
 
-interface AuthContextValue {
+export interface AuthContextValue {
   session: Session | null;
   // The hostel being worked on now (switcher). All pages use this one.
   hostel: Hostel | null;
@@ -36,7 +36,8 @@ const applyPreferredLanguage = async (session: Session) => {
   if (isLang(own) && own !== currentLanguage()) await setLanguage(own);
 };
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+// Exported only so the dev preview (preview-ui.html) can pass a sample owner.
+export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 // Matches the mobile app: if the browser hasn't been opened in over
 // 15 days, sign out automatically rather than leaving a stale session

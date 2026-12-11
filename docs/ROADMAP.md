@@ -125,37 +125,39 @@ only when its "Done when" line is true.
 ## Phase 8: Bills, mess and monthly hisaab
 *Goal: everything beyond rent that Pakistani hostels charge, plus the monthly account.*
 
-- [ ] **Electricity / meter readings:** per room, unit rate (K-Electric / LESCO / IESCO etc. as free text), split per bed or per AC, added to that month's dues
-- [ ] **Extra charges:** admission fee, late-fee rule (e.g. Rs 100/day after 5 days), one-time charges (gas, generator/UPS, internet)
-- [ ] **Mess billing:** monthly fee, meal on/off days, weekly menu, Ramzan sehri/iftar timings
-- [ ] **Monthly hisaab PDF:** collected, pending list, expenses by category, salaries, profit, deposits held; download + WhatsApp share; Urdu or English
+- [ ] ~~**Electricity / meter readings:**~~ *(skipped by owner, not needed now)* per room, unit rate (K-Electric / LESCO / IESCO etc. as free text), split per bed or per AC, added to that month's dues
+- [x] **Extra charges** *(simplified by owner: one amount + note per tenant per month, added to that month's dues)* ~~admission fee, late-fee rule (e.g. Rs 100/day after 5 days), one-time charges (gas, generator/UPS, internet)~~
+- [ ] ~~**Mess billing:**~~ *(skipped by owner)* monthly fee, meal on/off days, weekly menu, Ramzan sehri/iftar timings
+- [x] **Monthly hisaab PDF:** collected, pending list, expenses by category, salaries, profit, deposits held; download + WhatsApp share; Urdu or English
 
 **Done when:** an owner's full month (rent + bijli + mess + expenses + salaries) comes out as one hisaab PDF.
+See `docs/PHASE8_9_REPORT.md` for what was built and the owner's setup steps.
 
 ## Phase 9: Safety and alerts
 *Goal: stay legal and get notified without opening the app.*
 
-- [ ] **Hotel Eye-ready register** for guests and tenants (CNIC, father's name, address, CNIC photos, check-in/out), export / copy sheet
-- [ ] **Printable police tenant-registration form** with photo and CNIC
-- [ ] **Girls' hostels:** in-out log; guardian copy of reminders
-- [ ] **Complaints and notices board**
-- [ ] **Printable payment QR / account poster** for the hostel wall
-- [ ] **Push notifications:** Web Push via service worker, subscriptions in `notification_subscriptions`, Edge Function scheduled by `pg_cron` (PKT)
-    - [ ] Alerts: morning dues summary, overdue tenants, payment proof uploaded, new access request (admin), plan expiring in 7 days, new complaint
-    - [ ] Settings: choose alerts, quiet hours
-    - [ ] iPhone users prompted to "Add to Home Screen" (push needs it on iOS 16.4+)
-    - [ ] Same alerts saved in `notifications` and shown in the in-app bell
+- [x] **Hotel Eye-ready register** for guests and tenants (CNIC, father's name, address, CNIC photos, check-in/out), export / copy sheet
+- [ ] ~~**Printable police tenant-registration form**~~ *(skipped by owner)* with photo and CNIC
+- [ ] ~~**Girls' hostels:**~~ *(skipped by owner)* in-out log; guardian copy of reminders
+- [ ] ~~**Complaints and notices board**~~ *(skipped by owner)*
+- [ ] ~~**Printable payment QR / account poster**~~ *(skipped by owner)* for the hostel wall
+- [x] **Push notifications:** Web Push via service worker, subscriptions in `notification_subscriptions`, Edge Function scheduled by `pg_cron` (PKT)
+    - [x] Alerts: morning dues summary, overdue tenants, payment proof uploaded, new access request (admin), plan expiring in 7 days, new complaint
+      *(built: morning dues incl. overdue, new access request, plan expiring 7/3/1/0 days. Not built: payment proof uploaded and new complaint, since tenants don't use the app and complaints were skipped)*
+    - [x] Settings: choose alerts, quiet hours
+    - [x] iPhone users prompted to "Add to Home Screen" (push needs it on iOS 16.4+)
+    - [x] Same alerts saved in `notifications` and shown in the in-app bell
 
 **Done when:** police/Hotel Eye paperwork prints in one click and the owner gets a morning dues alert.
 
 ## Phase 10: Growth
 *Goal: help clients fill beds and bring more clients.*
 
-- [ ] Morning WhatsApp summary to owner (link-based now, WhatsApp Business API later)
-- [ ] Vacancy card image (free beds, logo, contact) to share on Facebook groups / OLX
-- [ ] Public hostel page `slug.hostelry.pk/rooms`: photos, rent, facilities, area/near university, WhatsApp enquiry
-- [ ] Referral: one free month per referred owner
-- [ ] Monthly hostel health card (occupancy, collection rate, top overdue, profit vs last month)
+- [x] Morning WhatsApp summary to owner (link-based now, WhatsApp Business API later)
+- [x] Vacancy card image (free beds, logo, contact) to share on Facebook groups / OLX
+- [ ] ~~Public hostel page~~ *(skipped by owner for now)* `slug.hostelry.pk/rooms`: photos, rent, facilities, area/near university, WhatsApp enquiry
+- [ ] ~~Referral: one free month~~ *(skipped by owner for now)* per referred owner
+- [x] Monthly hostel health card (occupancy, collection rate, top overdue, profit vs last month)
 
 **Done when:** a client can post a vacancy card and receive WhatsApp enquiries from the public page.
 

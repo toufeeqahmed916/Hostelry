@@ -53,12 +53,12 @@ export default function DuesBoard({ dues, loading }: { dues: DuesSummary; loadin
             role="tab"
             aria-selected={tab === tb.key}
             onClick={() => { setPicked(tb.key); setShowAll(false); }}
-            className={`rounded-full px-2 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all min-w-0 ${
+            className={`rounded-full px-1 py-2 text-[11px] font-semibold flex items-center justify-center gap-1 transition-all min-w-0 ${
               tab === tb.key ? 'bg-surface-card text-on-surface shadow-sm' : 'text-on-surface-variant'
             }`}
           >
             <span className="truncate">{tb.label}</span>
-            <span className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] flex items-center justify-center ${tb.count ? DOT[tb.key] : 'bg-surface-container-high text-on-surface-variant'}`}>{tb.count}</span>
+            <span className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] shrink-0 flex items-center justify-center ${tb.count ? DOT[tb.key] : 'bg-surface-container-high text-on-surface-variant'}`}>{tb.count}</span>
           </button>
         ))}
       </div>

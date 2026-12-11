@@ -30,6 +30,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Push alerts: shows them and opens the right page on tap (public/push-sw.js).
+        importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Big tools only used for receipt PDFs/images: fetched when first used, not on install.
         globIgnores: ['**/jspdf*', '**/html2canvas*', '**/purify*', '**/index.es-*', 'hostelry-logo.png'],

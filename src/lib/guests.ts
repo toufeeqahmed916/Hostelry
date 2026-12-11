@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { throwIfError } from './errors';
+import { isMissingInDatabase, throwIfError } from './errors';
 import type { Guest } from '../types';
 
 const mapGuest = (g: any): Guest => ({
@@ -18,6 +18,8 @@ const mapGuest = (g: any): Guest => ({
   checkOutDate: g.check_out_date,
   active: g.active,
   notes: g.notes ?? undefined,
+  fatherName: g.father_name ?? null,
+  homeAddress: g.home_address ?? null,
   createdAt: g.created_at,
 });
 
@@ -32,7 +34,7 @@ export const getAllGuests = async (hostelId: string): Promise<Guest[]> => {
 };
 
 export const createGuest = async (hostelId: string, g: Omit<Guest, 'id' | 'hostelId' | 'createdAt' | 'roomName'>) => {
-  const { error } = await supabase.from('guests').insert({
+  const { data, error } = await supabase.from('guests').insert({
     hostel_id: hostelId,
     name: g.name,
     phone: g.phone,
@@ -46,8 +48,15 @@ export const createGuest = async (hostelId: string, g: Omit<Guest, 'id' | 'hoste
     check_out_date: g.checkOutDate,
     active: g.active,
     notes: g.notes,
-  });
+  }).select('id').single();
   throwIfError(error);
+  // Father's name and address (for the Hotel Eye register) are saved apart,
+  // so adding a guest still works before migration 0015 is run.
+  const extra = { father_name: g.fatherName?.trim() || null, home_address: g.homeAddress?.trim() || null };
+  if (data?.id && (extra.father_name || extra.home_address)) {
+    const { error: e2 } = await supabase.from('guests').update(extra).eq('id', data.id);
+    if (e2 && !isMissingInDatabase(e2)) throwIfError(e2);
+  }
 };
 
 export const checkOutGuest = async (guestId: string) => {

@@ -322,7 +322,9 @@
         "q": "Can I use the app on more than one device?",
         "a": "Yes. Sign in on any phone, tablet or computer with the same email and password."
       }
-    }
+    },
+    "search": "Search questions",
+    "noMatch": "No question matches. Chat with us on WhatsApp."
   },
   "period": {
     "allTime": "All time",
@@ -641,7 +643,8 @@
     "daysLabel": "Days",
     "rateTimesDays": "Daily rate × days",
     "totalPaid": "Total paid",
-    "checkoutNow": "Check out now"
+    "checkoutNow": "Check out now",
+    "leavingSoon": "Leaving soon"
   },
   "staff": {
     "added": "Staff member added",
@@ -681,7 +684,11 @@
     "salaryHistory": "Salary history",
     "noSalary": "No salary records yet.",
     "removeMember": "Remove staff member",
-    "advanceExplain": "This is saved as an expense now, and taken out of {{name}}'s next salary automatically."
+    "advanceExplain": "This is saved as an expense now, and taken out of {{name}}'s next salary automatically.",
+    "advanceShort": "Advance",
+    "noAdvances": "No advances given yet.",
+    "paidShort": "Paid this month",
+    "leftToPay": "Still to pay"
   },
   "reports": {
     "month": "Month",
@@ -696,14 +703,21 @@
     "breakdown": "Expense breakdown",
     "noExpenses": "No expenses recorded yet.",
     "unpaidTitle": "Tenants with unpaid rent",
-    "allPaid": "Everyone has paid. 🎉"
+    "allPaid": "Everyone has paid. 🎉",
+    "netTitle": "Money left since you started",
+    "inShort": "Came in",
+    "outShort": "Went out",
+    "pendingShort": "Still owed",
+    "unpaidShort": "Not paid ({{count}})"
   },
   "history": {
     "yesterday": "Yesterday",
     "daysAgo_one": "{{count}} day ago",
     "daysAgo_other": "{{count}} days ago",
     "emptyTitle": "No activity yet",
-    "emptyMessage": "Everything you do, like adding tenants, collecting rent and adding expenses, will show up here."
+    "emptyMessage": "Everything you do, like adding tenants, collecting rent and adding expenses, will show up here.",
+    "moneyIn": "Money in",
+    "moneyOut": "Money out"
   },
   "notifications": {
     "allClear": "All clear!",
@@ -1113,7 +1127,9 @@
     "next2": "We send your login on WhatsApp within 24 hours.",
     "next3": "Sign in, choose your password, add your rooms. Done!",
     "renewNext1": "We check your payment soon.",
-    "renewNext2": "Your plan updates on its own. Nothing else to do."
+    "renewNext2": "Your plan updates on its own. Nothing else to do.",
+    "askPrice": "Ask us for the price",
+    "getOnWhatsapp": "Get it on WhatsApp"
   },
   "setPassword": {
     "title": "Choose your password",
@@ -1249,7 +1265,31 @@
     "emptyNoLimit": "Empty = no limit",
     "makeLifetime": "Make lifetime",
     "makeLifetimeTitle": "Give lifetime access?",
-    "makeLifetimeMessage": "This client gets the lifetime plan with no end date, and the app opens if it was closed."
+    "makeLifetimeMessage": "This client gets the lifetime plan with no end date, and the app opens if it was closed.",
+    "summary": {
+      "requests": "New requests",
+      "clients": "Clients",
+      "attention": "Need a look",
+      "hostels": "Hostels"
+    },
+    "priceOnce": "Price (one time)",
+    "noPlans": "No plan found. Plan prices need database updates 0013 and 0014. Run them in the Supabase SQL Editor (steps in docs/PHASE7_REPORT.md), then come back here to set the price.",
+    "addClient": {
+      "button": "Add client",
+      "title": "Add a client yourself",
+      "hint": "For an owner who asked on WhatsApp and paid you. This makes their login and hostel right away, then you can WhatsApp them the details.",
+      "emailHint": "Their login email",
+      "amount": "Amount paid (Rs)",
+      "plan": "Plan",
+      "paidVia": "Paid by",
+      "cash": "Cash",
+      "bank": "Bank",
+      "reference": "Transaction ID or note (optional)",
+      "proof": "Payment screenshot (optional)",
+      "create": "Make client and login",
+      "making": "Making...",
+      "ownerName": "Owner's name"
+    }
   },
   "settingsHub": {
     "yourHostel": "Your hostel",
@@ -1264,5 +1304,208 @@
     "lifetime": "Lifetime",
     "forever": "yours forever",
     "pick": "Pick a setting on the left."
+  },
+  "extra": {
+    "title": "Extra charges",
+    "add": "Add extra charges",
+    "hint": "Type any extra amount for this month, like gas, internet or a fine. It is added to what this tenant owes.",
+    "amount": "Amount (Rs)",
+    "note": "What is it for? (optional)",
+    "notePlaceholder": "Example: Gas bill",
+    "remove": "Remove",
+    "saved": "Extra charges saved",
+    "needsUpdate": "Extra charges need database update 0015 first."
+  },
+  "hisaab": {
+    "title": "Monthly hisaab",
+    "cardSub": "PDF of any month",
+    "docTitle": "Monthly hisaab",
+    "madeOn": "Made on {{date}}",
+    "profit": "Profit this month",
+    "loss": "Loss this month",
+    "profitLine": "In {{in}} - Out {{out}}",
+    "moneyIn": "Money in",
+    "rentCollected": "Rent collected",
+    "rentDue": "Rent due this month",
+    "extraIncluded": "Extra charges (in rent due)",
+    "guests": "Guests",
+    "totalIn": "Total in",
+    "moneyOut": "Money out",
+    "salaries": "Staff salaries and advances",
+    "noExpenses": "No expenses this month",
+    "totalOut": "Total out",
+    "stillOwed": "Still owed",
+    "allPaid": "Everyone has paid",
+    "totalOwed_one": "Total ({{count}} tenant)",
+    "totalOwed_other": "Total ({{count}} tenants)",
+    "depositsTitle": "Security deposits",
+    "depositsHeld": "Deposits held",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "download": "Download PDF",
+    "share": "Send on WhatsApp",
+    "attachHint": "PDF saved. Attach it in the WhatsApp chat.",
+    "pdfFailed": "Could not make the PDF. Please try again.",
+    "message": "{{hostel}} hisaab for {{month}}\nMoney in: {{in}}\nMoney out: {{out}}\nProfit: {{profit}}\nStill owed: {{owed}}"
+  },
+  "register": {
+    "title": "Hotel Eye register",
+    "cardSub": "CNIC list for police",
+    "heroLabel": "People staying now",
+    "tenants": "Tenants",
+    "guests": "Guests",
+    "incomplete": "Info missing",
+    "intro": "Everyone who stays, with CNIC, father's name and address. Download it for Excel, copy it into a sheet, or print it for the police or Hotel Eye.",
+    "download": "Excel",
+    "copy": "Copy",
+    "print": "Print",
+    "copied": "Copied. Paste it into Excel or Google Sheets.",
+    "popupBlocked": "Please allow pop-ups to print.",
+    "search": "Search name, CNIC, phone, room...",
+    "filters": {
+      "now": "Staying now",
+      "month": "This month",
+      "all": "Everyone"
+    },
+    "emptyTitle": "No one here",
+    "emptyMessage": "Tenants and guests show here once you add them.",
+    "tenant": "Tenant",
+    "guest": "Guest",
+    "staying": "Staying",
+    "sonOf": "S/O, D/O: {{name}}",
+    "inOut": "In: {{in}}  ·  Out: {{out}}",
+    "hasPhotos": "CNIC pictures saved",
+    "missingLine": "Missing: {{list}}",
+    "missing": {
+      "cnic": "CNIC",
+      "fatherName": "father's name",
+      "address": "address",
+      "phone": "phone"
+    },
+    "printedOn": "Printed on {{date}} · {{count}} people",
+    "cols": {
+      "type": "Type",
+      "name": "Name",
+      "father": "Father's name",
+      "cnic": "CNIC",
+      "phone": "Phone",
+      "address": "Home address",
+      "room": "Room",
+      "bed": "Bed",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out"
+    }
+  },
+  "alerts": {
+    "title": "Alerts on this phone",
+    "onLine": "On. We will tell you about dues every morning.",
+    "offLine": "Off. Turn on to get alerts without opening the app.",
+    "choose": "Choose alerts and quiet hours",
+    "kinds": {
+      "dues": "Morning rent dues",
+      "duesSub": "At 9 am: who owes and who is late",
+      "plan": "Plan ending",
+      "planSub": "7, 3 and 1 day before your plan ends",
+      "requests": "New Get access requests",
+      "requestsSub": "When a hostel owner asks for access"
+    },
+    "quiet": "Quiet hours",
+    "quietSub": "No alerts between these times (Pakistan time). They come after.",
+    "from": "From",
+    "to": "to",
+    "saved": "Alert settings saved",
+    "iosInstall": "On iPhone, first add this app to your Home Screen: tap Share, then Add to Home Screen. Then open it from there.",
+    "blockedHint": "Alerts are blocked for this app. Allow them in your phone or browser settings.",
+    "unsupported": "This browser cannot show alerts. Use Chrome on Android, or the app from your iPhone Home Screen.",
+    "notSetUp": "Phone alerts are not set up yet. Please contact support.",
+    "needsUpdate": "Alerts need database update 0015 first.",
+    "recent": "Recent alerts",
+    "text": {
+      "duesTitle": "{{hostel}}: rent due",
+      "duesBody": "{{amount}} to collect. {{overdue}} late, {{today}} due today.",
+      "planTitle": "Your Hostelry plan",
+      "planToday": "Your plan ends today. Renew to keep making changes.",
+      "planBody_one": "Your plan ends in {{count}} day. Renew to keep using everything.",
+      "planBody_other": "Your plan ends in {{count}} days. Renew to keep using everything.",
+      "requestTitle": "New Get access request",
+      "renewalTitle": "Renewal request"
+    }
+  },
+  "growth": {
+    "tools": {
+      "summary": "Today's summary",
+      "summarySub": "Send on WhatsApp",
+      "vacancy": "Vacancy card",
+      "vacancySub": "Post free beds",
+      "health": "Health card",
+      "healthSub": "This month's checkup"
+    },
+    "summary": {
+      "title": "{{hostel}} · {{date}}",
+      "collected": "Collected this month: {{amount}}",
+      "pending": "Still to collect: {{amount}}",
+      "dueToday_one": "Due today ({{count}} tenant, {{amount}}):",
+      "dueToday_other": "Due today ({{count}} tenants, {{amount}}):",
+      "late_one": "Late ({{count}} tenant, {{amount}}):",
+      "late_other": "Late ({{count}} tenants, {{amount}}):",
+      "item": "{{name}} {{amount}}",
+      "lateItem_one": "{{name}} {{amount}} ({{count}} day late)",
+      "lateItem_other": "{{name}} {{amount}} ({{count}} days late)",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more",
+      "noneDue": "No rent due or late today.",
+      "beds": "Free beds: {{free}} of {{total}}",
+      "guestsLeaving": "Guests leaving today: {{names}}"
+    },
+    "vacancy": {
+      "title": "Vacancy card",
+      "intro": "A picture of your free beds to post on Facebook groups, OLX or WhatsApp status. Change the text below, then share.",
+      "cardKicker": "Beds available now",
+      "cardBeds_one": "{{count}} bed",
+      "cardBeds_other": "{{count}} beds",
+      "typeLine_one": "{{type}}: {{count}} bed",
+      "typeLine_other": "{{type}}: {{count}} beds",
+      "rentFrom": "Rent from",
+      "month": "month",
+      "callOrWhatsapp": "Call or WhatsApp",
+      "share": "Share",
+      "save": "Save picture",
+      "copy": "Copy text",
+      "copied": "Text copied. Paste it with the picture.",
+      "savedHint": "Picture saved. Post it with the copied text.",
+      "fullTitle": "All beds are full",
+      "fullMessage": "When a bed is free, your vacancy card shows here.",
+      "edit": "Change the card",
+      "rentFromLabel": "Rent from (Rs per month)",
+      "noteLabel": "Short note",
+      "noteHint": "Example: Near Punjab University · AC rooms · Mess and Wi-Fi",
+      "phoneLabel": "Phone / WhatsApp on the card",
+      "captionTitle_one": "{{name}}: {{count}} bed available",
+      "captionTitle_other": "{{name}}: {{count}} beds available",
+      "captionRent": "Rent from {{amount}} per month",
+      "captionPhone": "Call or WhatsApp: {{phone}}"
+    },
+    "health": {
+      "title": "Health card",
+      "grade": {
+        "good": "Your hostel is doing well",
+        "ok": "Doing OK, room to grow",
+        "low": "Needs attention this month"
+      },
+      "occupancy": "Beds filled",
+      "bedsLine": "{{used}} of {{total}} beds",
+      "collection": "Rent collected",
+      "collectionSub": "of this month's rent",
+      "moreThanLast": "{{amount}} more than last month",
+      "lessThanLast": "{{amount}} less than last month",
+      "topDues": "Biggest dues",
+      "tips": {
+        "good": "Keep it up. Share your vacancy card when a bed gets free.",
+        "ok": "Send reminders to the tenants above and post your vacancy card to fill empty beds.",
+        "low": "Collect the biggest dues first and share your vacancy card to fill empty beds."
+      },
+      "share": "Share health card",
+      "shareText": "{{name}} · {{month}}: beds filled {{occupancy}}%, rent collected {{collection}}%, profit {{profit}}"
+    }
   }
 }

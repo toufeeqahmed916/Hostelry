@@ -14,6 +14,8 @@ import { formatPKR } from '../utils/format';
 import { getDaysRemaining } from '../utils/dates';
 import { getCurrentPeriod } from '../domain/period';
 import { isDueYet } from '../domain/rentCycle';
+import PushCard from './notifications/PushCard';
+import RecentAlerts from './notifications/RecentAlerts';
 
 export default function NotificationsPage() {
   const { hostel } = useAuth();
@@ -51,12 +53,27 @@ export default function NotificationsPage() {
 
   return (
     <AppLayout title={t('nav.notifications')}>
-      <div className="flex items-center gap-3">
-        <button onClick={() => navigate(-1)} aria-label={t('common.back')} className="p-2 rounded-full hover:bg-surface-container">
-          <span className="material-symbols-outlined rtl-flip">arrow_back</span>
-        </button>
-        <h1 className="font-headline-md text-headline-md">{t('nav.notifications')}</h1>
-      </div>
+      {/* How many things need you today */}
+      {!isLoading && totalAlerts > 0 && (
+        <div className="grid grid-cols-3 gap-card-gap">
+          {[
+            { n: unpaidStudents.length, label: t('notifications.unpaidRent'), icon: 'person', tone: 'from-rose-500 to-red-600' },
+            { n: unpaidStaff.length, label: t('notifications.unpaidSalaries'), icon: 'badge', tone: 'from-violet-500 to-purple-600' },
+            { n: guestAlerts.length, label: t('notifications.guestCheckouts'), icon: 'bed', tone: 'from-sky-500 to-blue-600' },
+          ].map((c) => (
+            <div key={c.icon} className="bg-surface-card rounded-3xl p-3 custom-shadow">
+              <span className={`w-9 h-9 rounded-xl bg-gradient-to-br ${c.tone} text-white flex items-center justify-center`}>
+                <span className="material-symbols-outlined" style={{ fontSize: 18 }}>{c.icon}</span>
+              </span>
+              <p className="font-bold text-[22px] leading-tight mt-1.5">{c.n}</p>
+              <p className="text-[11px] text-on-surface-variant leading-tight line-clamp-2">{c.label}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <PushCard />
+      <RecentAlerts />
 
       {isLoading && <SkeletonList rows={4} />}
 
@@ -118,15 +135,18 @@ export default function NotificationsPage() {
   );
 }
 
+// One group of alerts in one card, with a coloured header and a count.
 function Section({ title, color, children }: { title: string; color: string; children: React.ReactNode }) {
+  const count = Array.isArray(children) ? children.length : 1;
   return (
-    <div>
-      <div className="flex items-center gap-2 mb-2">
-        <span className="w-1 h-4 rounded" style={{ backgroundColor: color }} />
-        <span className="text-xs font-bold text-on-surface-variant tracking-wide uppercase">{title}</span>
+    <section className="bg-surface-card rounded-3xl custom-shadow overflow-hidden animate-[fadeUp_.3s_ease-out]">
+      <div className="flex items-center gap-2 px-md pt-md pb-2">
+        <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }} />
+        <span className="text-body-sm font-bold flex-1">{title}</span>
+        <span className="min-w-[24px] h-6 px-2 rounded-full text-[11px] font-bold flex items-center justify-center text-white" style={{ backgroundColor: color }}>{count}</span>
       </div>
-      <div className="space-y-2">{children}</div>
-    </div>
+      <div className="divide-y divide-border-subtle">{children}</div>
+    </section>
   );
 }
 
@@ -136,15 +156,16 @@ function Row({
   onClick: () => void; icon: string; iconBg: string; iconColor: string; title: string; subtitle: string; amount?: number; tone?: 'error' | 'amber';
 }) {
   return (
-    <button onClick={onClick} className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3 text-start">
-      <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: iconBg }}>
-        <span className="material-symbols-outlined" style={{ color: iconColor, fontSize: 18 }}>{icon}</span>
+    <button onClick={onClick} className="w-full px-md py-3 flex items-center gap-3 text-start hover:bg-surface-container-low">
+      <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: iconBg }}>
+        <span className="material-symbols-outlined" style={{ color: iconColor, fontSize: 20 }}>{icon}</span>
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-body-sm font-bold truncate">{title}</p>
-        <p className={`text-xs truncate ${tone === 'error' ? 'text-error-red font-semibold' : tone === 'amber' ? 'text-pending-amber font-semibold' : 'text-on-surface-variant'}`}>{subtitle}</p>
+        <p className={`text-xs truncate ${tone === 'error' ? 'text-error font-semibold' : tone === 'amber' ? 'text-pending-amber font-semibold' : 'text-on-surface-variant'}`}>{subtitle}</p>
       </div>
       {amount != null && <span className="font-bold text-body-sm shrink-0">{formatPKR(amount)}</span>}
+      <span className="material-symbols-outlined text-outline-variant rtl-flip shrink-0" style={{ fontSize: 18 }}>chevron_right</span>
     </button>
   );
 }

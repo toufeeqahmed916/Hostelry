@@ -6,14 +6,16 @@ import { SkeletonList } from '../../components/ui/Skeleton';
 import { valueLabel } from '../../i18n/labels';
 import AppLayout from '../../components/layout/AppLayout';
 import Modal from '../../components/ui/Modal';
-import { Badge, Field, inputClass } from '../../components/ui/Field';
+import { Field, inputClass } from '../../components/ui/Field';
+import { BackRow, HeroCard, ListCard, Segmented } from '../../components/ui/kit';
+import { roleLook } from './StaffPage';
 import { MoneyInput } from '../../components/ui/inputs';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { formatPhone, validateAmount } from '../../domain/validation';
 import { computeSalaryPayout } from '../../domain/salary';
 import { useAuth } from '../../contexts/AuthContext';
 import { deleteStaffMember, getAdvancesByStaff, getAllStaff, getSalaryPayments, giveAdvance, paySalary, unmarkSalaryPaid } from '../../lib/staff';
-import { formatDate, formatPKR, getInitials, monthName } from '../../utils/format';
+import { formatDate, formatPKR, monthName } from '../../utils/format';
 import { getCurrentPeriod } from '../../domain/period';
 
 export default function StaffDetailPage() {
@@ -27,6 +29,7 @@ export default function StaffDetailPage() {
   const [advanceError, setAdvanceError] = useState<string | null>(null);
   const { month, year } = getCurrentPeriod();
   const [advanceModalOpen, setAdvanceModalOpen] = useState(false);
+  const [tab, setTab] = useState<'salary' | 'advances'>('salary');
   const [advanceForm, setAdvanceForm] = useState({ amount: 0, notes: '' });
 
   const staffQ = useQuery({ queryKey: ['staff', hostelId], queryFn: () => getAllStaff(hostelId) });
@@ -104,7 +107,7 @@ export default function StaffDetailPage() {
   if (!staff) {
     return (
       <AppLayout title={t('staff.profile')}>
-        <div className="bg-surface-card rounded-xl p-lg text-center custom-shadow">
+        <div className="bg-surface-card rounded-3xl p-lg text-center custom-shadow">
           <p className="text-body-sm text-on-surface-variant">{t('staff.notFound')}</p>
           <button onClick={() => navigate('/staff')} className="mt-3 px-5 py-2 bg-primary text-on-primary rounded-full text-body-sm font-semibold">{t('staff.backToList')}</button>
         </div>
@@ -112,122 +115,131 @@ export default function StaffDetailPage() {
     );
   }
 
+  const look = roleLook(staff.role);
+  const circle = 'flex flex-col items-center gap-1 text-[11px] font-semibold';
+  const dot = 'w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center active:scale-95 transition-transform';
+
   return (
     <AppLayout title={t('staff.profile')}>
-      <div className="flex items-center gap-3">
-        <button onClick={() => navigate('/staff')} aria-label={t('common.back')} className="p-2 rounded-full hover:bg-surface-container">
-          <span className="material-symbols-outlined rtl-flip">arrow_back</span>
-        </button>
-        <h1 className="font-headline-md text-headline-md">{t('staff.profile')}</h1>
-      </div>
-
-      {/* Profile card */}
-      <div className="bg-surface-card rounded-2xl p-lg custom-shadow flex flex-col items-center text-center">
-        <div className="rounded-full flex items-center justify-center text-on-primary text-2xl font-bold mb-3" style={{ backgroundColor: 'rgb(var(--c-accent-purple))', width: 72, height: 72 }}>
-          {getInitials(staff.name)}
-        </div>
-        <p className="font-headline-sm text-headline-sm">{staff.name}</p>
-        <span className="mt-2 px-3 py-1 bg-surface-container rounded-full text-xs font-semibold text-on-surface-variant">{valueLabel('staffRole', staff.role)}</span>
-        {staff.phone && <p className="text-xs text-on-surface-variant mt-2">{formatPhone(staff.phone)}</p>}
-      </div>
-
-      {pendingTotal > 0 && (
-        <div className="bg-tint-amber border border-pending-amber rounded-2xl p-md flex items-center gap-3">
-          <span className="material-symbols-outlined" style={{ color: 'rgb(var(--c-accent-amber))', fontSize: 22 }}>account_balance_wallet</span>
-          <div className="flex-1">
-            <p className="text-body-sm font-bold" style={{ color: 'rgb(var(--c-ink-amber))' }}>{t('staff.pendingAdvance', { amount: formatPKR(pendingTotal) })}</p>
-            <p className="text-xs text-on-surface-variant">{t('staff.pendingAdvanceHint')}</p>
+      <div className="max-w-2xl mx-auto w-full space-y-lg">
+        <HeroCard tone="from-violet-700 to-purple-900">
+          <BackRow onBack={() => navigate('/staff')} label={t('common.back')}>
+            <span className={`px-3 py-1 rounded-full text-[11px] font-bold ${isPaid ? 'bg-success-green' : 'bg-white/15'}`}>{isPaid ? t('common.paid') : t('common.unpaid')}</span>
+          </BackRow>
+          <div className="flex items-center gap-4 mt-3">
+            <span className="w-20 h-20 rounded-3xl bg-white text-violet-700 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined" style={{ fontSize: 36 }}>{look.icon}</span>
+            </span>
+            <div className="min-w-0">
+              <h1 className="font-headline-sm text-headline-sm truncate">{staff.name}</h1>
+              <p className="text-xs opacity-80">{valueLabel('staffRole', staff.role)}</p>
+              {staff.phone && <p className="text-xs opacity-80" dir="ltr">{formatPhone(staff.phone)}</p>}
+            </div>
           </div>
-        </div>
-      )}
+          <div className="grid grid-cols-4 gap-2 mt-4">
+            {staff.phone ? (
+              <a href={`tel:${staff.phone}`} className={circle}><span className={dot}><span className="material-symbols-outlined">call</span></span>{t('common.call')}</a>
+            ) : <span className={`${circle} opacity-40`}><span className={dot}><span className="material-symbols-outlined">call</span></span>{t('common.call')}</span>}
+            {staff.phone ? (
+              <a href={`https://wa.me/${staff.phone}`} target="_blank" rel="noreferrer" className={circle}><span className={`${dot} !bg-success-green`}><span className="material-symbols-outlined">chat</span></span>{t('common.whatsapp')}</a>
+            ) : <span className={`${circle} opacity-40`}><span className={dot}><span className="material-symbols-outlined">chat</span></span>{t('common.whatsapp')}</span>}
+            <button onClick={() => setAdvanceModalOpen(true)} className={circle}><span className={dot}><span className="material-symbols-outlined">payments</span></span>{t('staff.advanceShort')}</button>
+            <button onClick={handleRemove} className={circle}><span className={dot}><span className="material-symbols-outlined">person_remove</span></span>{t('staff.remove')}</button>
+          </div>
+        </HeroCard>
 
-      {/* Salary card */}
-      <div className="bg-primary text-on-primary rounded-2xl p-md custom-shadow">
-        <div className="flex items-start justify-between mb-4">
-          <div>
-            <p className="text-xs opacity-60">{t('staff.monthlySalary')}</p>
-            <p className="font-currency-display text-[32px] font-bold mt-0.5">{formatPKR(staff.salary)}</p>
-            <p className="text-xs opacity-60 mt-1">{monthName(month)} {year}</p>
-            {!isPaid && pendingTotal > 0 && (
-              <p className="text-xs mt-1" style={{ color: 'rgb(var(--c-pending-amber))' }}>{t('staff.netPayout', { amount: formatPKR(netPayout) })}</p>
+        {/* This month's salary */}
+        <section className="bg-surface-card rounded-3xl p-md custom-shadow">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs text-on-surface-variant">{t('staff.monthlySalary')} · {monthName(month)} {year}</p>
+              <p className="font-currency-display text-[28px] leading-tight">{formatPKR(staff.salary)}</p>
+              {!isPaid && pendingTotal > 0 && (
+                <p className="text-xs text-pending-amber font-semibold mt-0.5">{t('staff.netPayout', { amount: formatPKR(netPayout) })}</p>
+              )}
+            </div>
+            {pendingTotal > 0 && (
+              <span className="px-3 py-1.5 rounded-full bg-pending-amber/10 text-pending-amber text-[11px] font-semibold shrink-0">
+                {t('staff.pendingAdvance', { amount: formatPKR(pendingTotal) })}
+              </span>
             )}
           </div>
-          <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${isPaid ? 'bg-success-green' : 'bg-error'}`}>{isPaid ? t('common.paid') : t('common.unpaid')}</span>
-        </div>
-        <button
-          onClick={isPaid ? handleUndo : () => payMut.mutate()}
-          disabled={payMut.isPending || undoMut.isPending}
-          className={`w-full py-3.5 rounded-2xl font-label-md text-label-md ${isPaid ? 'border border-on-primary/30 text-on-primary' : 'bg-on-primary text-primary'}`}
-        >
-          {isPaid ? t('staff.undoPayment') : t('finance.markPaid')}
-        </button>
-        {isPaid && currentPayment?.paidDate && (
-          <p className="text-[10px] opacity-60 text-center mt-2">{t('staff.addedToExpenses', { date: formatDate(currentPayment.paidDate) })}</p>
-        )}
-      </div>
+          {pendingTotal > 0 && !isPaid && <p className="text-xs text-on-surface-variant mt-2">{t('staff.pendingAdvanceHint')}</p>}
+          <button
+            onClick={isPaid ? handleUndo : () => payMut.mutate()}
+            disabled={payMut.isPending || undoMut.isPending}
+            className={`w-full mt-3 py-3 rounded-full text-sm font-bold disabled:opacity-60 ${isPaid ? 'bg-surface-container text-on-surface' : 'bg-primary text-on-primary'}`}
+          >
+            {isPaid ? t('staff.undoPayment') : t('finance.markPaid')}
+          </button>
+          {isPaid && currentPayment?.paidDate && (
+            <p className="text-[11px] text-on-surface-variant text-center mt-2">{t('staff.addedToExpenses', { date: formatDate(currentPayment.paidDate) })}</p>
+          )}
+        </section>
 
-      <button
-        onClick={() => setAdvanceModalOpen(true)}
-        className="w-full py-3.5 bg-surface-card border border-border-subtle rounded-2xl font-label-md text-label-md flex items-center justify-center gap-2"
-      >
-        <span className="material-symbols-outlined" style={{ fontSize: 18 }}>payments</span>
-        {t('staff.giveAdvance')}
-      </button>
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={[
+            { key: 'salary', label: t('staff.salaryHistory'), icon: 'calendar_month' },
+            { key: 'advances', label: t('staff.advances'), icon: 'payments' },
+          ]}
+        />
 
-      {/* Advance history */}
-      {advances.length > 0 && (
-        <div>
-          <h3 className="font-headline-sm text-headline-sm mb-3">{t('staff.advances')}</h3>
-          <div className="space-y-2">
-            {advances.map((a) => (
-              <div key={a.id} className="bg-surface-card rounded-xl p-md custom-shadow flex items-center justify-between">
-                <div>
-                  <p className="text-body-sm font-semibold">{formatDate(a.dateGiven)}</p>
-                  {a.notes && <p className="text-xs text-on-surface-variant">{a.notes}</p>}
-                </div>
-                <div className="text-end">
-                  <p className="text-body-sm font-bold mb-1">{formatPKR(a.amount)}</p>
-                  <Badge tone={a.settled ? 'success' : 'amber'}>{a.settled ? t('staff.settled') : t('common.pending')}</Badge>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Salary history */}
-      <div>
-        <h3 className="font-headline-sm text-headline-sm mb-3">{t('staff.salaryHistory')}</h3>
-        {allPayments.length === 0 ? (
-          <p className="text-body-sm text-on-surface-variant text-center py-4">{t('staff.noSalary')}</p>
-        ) : (
-          <div className="space-y-2">
-            {allPayments.map((p) => (
-              <div key={p.id} className="bg-surface-card rounded-xl p-md custom-shadow flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center">
-                    <span className="material-symbols-outlined" style={{ fontSize: 16 }}>payments</span>
+        <div key={tab} className="animate-[fadeUp_.25s_ease-out]">
+          {tab === 'salary' ? (
+            allPayments.length === 0 ? (
+              <p className="text-body-sm text-on-surface-variant text-center py-lg">{t('staff.noSalary')}</p>
+            ) : (
+              <ListCard>
+                {allPayments.map((p) => (
+                  <div key={p.id} className="flex items-center gap-3 px-md py-3">
+                    <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${p.paid ? 'bg-success-green/10 text-success-green' : 'bg-error/10 text-error'}`}>
+                      <span className="material-symbols-outlined" style={{ fontSize: 20 }}>{p.paid ? 'check_circle' : 'schedule'}</span>
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-body-sm font-semibold">{monthName(p.month)} {p.year}</p>
+                      <p className="text-xs text-on-surface-variant">{p.paidDate ? formatDate(p.paidDate) : t('common.pending')}</p>
+                    </div>
+                    <div className="text-end">
+                      <p className="text-body-sm font-bold">{formatPKR(p.amount)}</p>
+                      <p className={`text-[11px] font-semibold ${p.paid ? 'text-success-green' : 'text-error'}`}>{p.paid ? t('common.paid') : t('common.unpaid')}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-body-sm font-semibold">{monthName(p.month)} {p.year}</p>
-                    <p className="text-xs text-on-surface-variant">{p.paidDate ? formatDate(p.paidDate) : t('common.pending')}</p>
-                  </div>
-                </div>
-                <div className="text-end">
-                  <p className="text-body-sm font-bold mb-1">{formatPKR(p.amount)}</p>
-                  <Badge tone={p.paid ? 'success' : 'error'}>{p.paid ? t('common.paid') : t('common.unpaid')}</Badge>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+                ))}
+              </ListCard>
+            )
+          ) : (
+            <div className="space-y-md">
+              <button onClick={() => setAdvanceModalOpen(true)} className="w-full py-3 rounded-full bg-surface-card border border-border-subtle font-semibold text-body-sm flex items-center justify-center gap-2">
+                <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
+                {t('staff.giveAdvance')}
+              </button>
+              {advances.length === 0 ? (
+                <p className="text-body-sm text-on-surface-variant text-center py-md">{t('staff.noAdvances')}</p>
+              ) : (
+                <ListCard>
+                  {advances.map((a) => (
+                    <div key={a.id} className="flex items-center gap-3 px-md py-3">
+                      <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${a.settled ? 'bg-success-green/10 text-success-green' : 'bg-pending-amber/10 text-pending-amber'}`}>
+                        <span className="material-symbols-outlined" style={{ fontSize: 20 }}>payments</span>
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-body-sm font-semibold">{formatDate(a.dateGiven)}</p>
+                        {a.notes && <p className="text-xs text-on-surface-variant truncate">{a.notes}</p>}
+                      </div>
+                      <div className="text-end">
+                        <p className="text-body-sm font-bold">{formatPKR(a.amount)}</p>
+                        <p className={`text-[11px] font-semibold ${a.settled ? 'text-success-green' : 'text-pending-amber'}`}>{a.settled ? t('staff.settled') : t('common.pending')}</p>
+                      </div>
+                    </div>
+                  ))}
+                </ListCard>
+              )}
+            </div>
+          )}
+        </div>
       </div>
-
-      {/* Danger zone */}
-      <button onClick={handleRemove} className="w-full py-3.5 bg-error-container text-on-error-container rounded-2xl font-label-md text-label-md flex items-center justify-center gap-2">
-        <span className="material-symbols-outlined" style={{ fontSize: 16 }}>person_remove</span>
-        {t('staff.removeMember')}
-      </button>
 
       <Modal open={advanceModalOpen} onClose={() => setAdvanceModalOpen(false)} title={t('staff.giveAdvance')}>
         <form noValidate onSubmit={(e) => { e.preventDefault(); submitAdvance(); }}>
@@ -240,7 +252,7 @@ export default function StaffDetailPage() {
           <Field label={t('rooms.notesOptional')}>
             <textarea className={inputClass} rows={2} value={advanceForm.notes} onChange={(e) => setAdvanceForm({ ...advanceForm, notes: e.target.value })} />
           </Field>
-          <button type="submit" disabled={advanceMut.isPending || !advanceForm.amount} className="w-full py-3 bg-primary text-on-primary rounded-full font-label-md text-label-md disabled:opacity-50">
+          <button type="submit" disabled={advanceMut.isPending || !advanceForm.amount} className="w-full py-3.5 bg-primary text-on-primary rounded-full font-bold disabled:opacity-50">
             {t('staff.giveAdvance')}
           </button>
         </form>

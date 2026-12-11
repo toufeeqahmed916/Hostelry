@@ -11,3 +11,9 @@ export const valueLabel = (group: ValueGroup, value: string | null | undefined):
   if (!value) return '';
   return i18n.t(`values.${group}.${slug(value)}`, { defaultValue: value });
 };
+
+// Same, in a fixed language (for documents such as the monthly hisaab PDF).
+export const valueLabelIn = (lang: 'en' | 'ur', group: ValueGroup, value: string | null | undefined): string => {
+  if (!value) return '';
+  return i18n.getFixedT(lang)(`values.${group}.${slug(value)}`, { defaultValue: value });
+};

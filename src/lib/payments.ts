@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import { isMissingInDatabase, throwIfError, todayISO, UserError } from './errors';
 import { getAllStudents } from './tenants';
-import { applyCollection, newMonthAmount } from '../domain/payments';
+import { applyCollection, applyExtraCharge, newMonthAmount } from '../domain/payments';
 import { dueMonthsSinceJoining } from '../domain/rentCycle';
 import i18n from '../i18n';
 import { compressImage } from '../utils/image';
@@ -23,6 +23,8 @@ const mapPayment = (p: any): Payment => ({
   payMode: p.pay_mode ?? null,
   tid: p.tid ?? null,
   proofPath: p.proof_path ?? null,
+  extraCharges: p.extra_charges ?? 0,
+  extraNote: p.extra_note ?? null,
   createdAt: p.created_at,
 });
 
@@ -144,6 +146,18 @@ const savePaymentDetails = async (paymentId: string, d: PaymentDetails) => {
   throwIfError(error);
 };
 
+// Extra charges on one month (owner types the amount and what it is for).
+// Unpaid extras carry into next month like unpaid rent.
+export const setExtraCharge = async (payment: Payment, extra: number, note: string | null) => {
+  const { amount, paid } = applyExtraCharge(payment, extra);
+  const { error } = await supabase
+    .from('payments')
+    .update({ amount, paid, extra_charges: Math.max(0, Math.round(extra)), extra_note: note?.trim() || null })
+    .eq('id', payment.id);
+  if (error && isMissingInDatabase(error)) throw new UserError(i18n.t('extra.needsUpdate'));
+  throwIfError(error);
+};
+
 // Short-lived link to view a payment screenshot (private bucket).
 export const getProofUrl = async (path: string): Promise<string | null> => {
   const { data, error } = await supabase.storage.from('payment-proofs').createSignedUrl(path, 600);
@@ -188,7 +202,8 @@ export const rollForwardAndCreatePayment = async (hostelId: string, studentId: s
 export const syncCurrentMonthRentIfUnpaid = async (hostelId: string, studentId: string, month: number, year: number, newRent: number) => {
   const existing = await getPaymentForMonth(hostelId, studentId, month, year);
   if (existing && !existing.paid) {
-    const { error } = await supabase.from('payments').update({ amount: newRent }).eq('id', existing.id);
+    // Keeps any extra charges the owner added to this month.
+    const { error } = await supabase.from('payments').update({ amount: newRent + existing.extraCharges }).eq('id', existing.id);
     throwIfError(error);
   }
 };

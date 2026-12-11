@@ -1,22 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import Modal from '../../components/ui/Modal';
 import { inputCls } from '../../components/ui/Field';
 import { friendlyError, toast } from '../../components/ui/toast';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
-import { getPlatformSettings } from '../../lib/access';
 import { approveRenewal, approveRequest, logoLink, proofLink, rejectRequest, type AccessRequest, type Approved } from '../../lib/admin';
 import { formatPhone } from '../../domain/validation';
 import { formatDate, formatPKR } from '../../utils/format';
+import ApprovedSheet, { APPROVE_ERRORS } from './ApprovedSheet';
 
-const APPROVE_ERRORS = ['email_taken', 'function_missing', 'not_allowed', 'already_done', 'not_signed_in'];
-
-// Link the new owner opens: their own /h/ link on the live site if known.
-export const ownerLink = (appUrl: string | null, slug: string | null) => {
-  const base = (appUrl || window.location.origin).replace(/\/+$/, '');
-  return slug ? `${base}/h/${slug}` : `${base}/login`;
-};
 
 export default function RequestDetail({ request: r, onClose }: { request: AccessRequest | null; onClose: () => void }) {
   const { t } = useTranslation();
@@ -26,7 +19,6 @@ export default function RequestDetail({ request: r, onClose }: { request: Access
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [approved, setApproved] = useState<Approved | null>(null);
-  const settings = useQuery({ queryKey: ['platform-settings'], queryFn: getPlatformSettings, staleTime: 10 * 60_000 });
 
   useEffect(() => {
     setRejecting(false);
@@ -93,29 +85,7 @@ export default function RequestDetail({ request: r, onClose }: { request: Access
     }
   };
 
-  if (approved) {
-    const link = ownerLink(settings.data?.appUrl ?? null, approved.slug);
-    const message = t('admin.welcomeMessage', { name: approved.ownerName, hostel: approved.hostelName, link, email: approved.email, password: approved.password });
-    return (
-      <Modal open onClose={onClose} title={t('admin.approvedTitle')}>
-        <p className="text-body-sm text-on-surface-variant mb-3">{t('admin.approvedHint')}</p>
-        <dl className="bg-surface-container-low rounded-xl p-3 text-body-sm space-y-1 mb-3" dir="ltr">
-          <div><dt className="inline text-on-surface-variant">Link: </dt><dd className="inline font-mono break-all">{link}</dd></div>
-          <div><dt className="inline text-on-surface-variant">Email: </dt><dd className="inline font-mono">{approved.email}</dd></div>
-          <div><dt className="inline text-on-surface-variant">Password: </dt><dd className="inline font-mono">{approved.password}</dd></div>
-        </dl>
-        <a
-          href={`https://wa.me/${approved.whatsapp}?text=${encodeURIComponent(message)}`}
-          target="_blank"
-          rel="noreferrer"
-          className="w-full py-3.5 rounded-full bg-success-green text-white font-bold flex items-center justify-center gap-2"
-        >
-          <span className="material-symbols-outlined">chat</span>
-          {t('admin.sendWhatsApp')}
-        </a>
-      </Modal>
-    );
-  }
+  if (approved) return <ApprovedSheet approved={approved} onClose={onClose} />;
 
   const row = (label: string, value: React.ReactNode) =>
     value ? (
@@ -127,7 +97,24 @@ export default function RequestDetail({ request: r, onClose }: { request: Access
 
   return (
     <Modal open onClose={onClose} title={r.hostelNames[0]}>
-      <dl className="text-body-sm mb-md">
+      {/* Who and how much, with one-tap contact */}
+      <div className="rounded-3xl bg-gradient-to-br from-zinc-900 to-zinc-700 text-white p-md mb-md">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/15">{r.kind === 'renewal' ? t('admin.renewal') : t('admin.newClient')}</span>
+          <span className="text-[11px] opacity-75">{formatDate(r.createdAt)}</span>
+        </div>
+        <p className="font-currency-display text-[28px] leading-tight mt-2">{r.amount != null ? formatPKR(r.amount) : '-'}</p>
+        <p className="text-xs opacity-80 truncate">{r.ownerName} · {r.city}</p>
+        <div className="grid grid-cols-2 gap-2 mt-3">
+          <a href={`https://wa.me/${r.whatsapp}`} target="_blank" rel="noreferrer" className="py-2.5 rounded-full bg-success-green text-white text-body-sm font-semibold flex items-center justify-center gap-1.5">
+            <span className="material-symbols-outlined" style={{ fontSize: 18 }}>chat</span>{t('common.whatsapp')}
+          </a>
+          <a href={`tel:+${r.whatsapp}`} className="py-2.5 rounded-full bg-white/15 text-body-sm font-semibold flex items-center justify-center gap-1.5">
+            <span className="material-symbols-outlined" style={{ fontSize: 18 }}>call</span>{t('common.call')}
+          </a>
+        </div>
+      </div>
+      <dl className="text-body-sm mb-md bg-surface-container-low rounded-2xl px-3 py-1">
         {row(t('admin.kind'), r.kind === 'renewal' ? t('admin.renewal') : t('admin.newClient'))}
         {row(t('access.ownerName'), r.ownerName)}
         {row(t('access.whatsapp'), <a className="text-primary" href={`https://wa.me/${r.whatsapp}`} target="_blank" rel="noreferrer">{formatPhone(r.whatsapp)}</a>)}

@@ -82,9 +82,9 @@ export function HeroCard({ tone = 'from-zinc-900 to-zinc-700', children }: { ton
 
 export function HeroTile({ icon, value, label, tone = 'text-white' }: { icon: string; value: ReactNode; label: string; tone?: string }) {
   return (
-    <div className="rounded-2xl bg-white/10 px-3 py-2.5 min-w-0">
+    <div className="rounded-2xl bg-white/10 px-2.5 py-2.5 min-w-0">
       <span className={`material-symbols-outlined ${tone}`} style={{ fontSize: 18 }}>{icon}</span>
-      <p className="font-bold text-body-sm truncate mt-0.5">{value}</p>
+      <p className="font-bold text-[12px] min-[400px]:text-body-sm truncate mt-0.5">{value}</p>
       <p className="text-[11px] opacity-75 truncate">{label}</p>
     </div>
   );

@@ -27,7 +27,7 @@ export default function SupportPage() {
     <AppLayout title={t('nav.support')}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg items-start max-w-5xl">
         {/* Left — contact form */}
-        <div className="bg-surface-card rounded-2xl p-lg custom-shadow space-y-4">
+        <div className="bg-surface-card rounded-3xl p-lg custom-shadow space-y-4 order-last lg:order-none">
           <div>
             <p className="font-headline-sm text-headline-sm">{t('support.formTitle')}</p>
             <p className="text-body-sm text-on-surface-variant mt-0.5">{t('support.formSubtitle')}</p>
@@ -38,7 +38,7 @@ export default function SupportPage() {
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder={t('support.subjectPlaceholder')}
-              className="w-full bg-surface border border-border-subtle rounded-lg px-4 py-3 font-body-md text-body-md focus:outline-none focus:border-primary"
+              className="w-full bg-surface border border-border-subtle rounded-2xl px-4 py-3 font-body-md text-body-md focus:outline-none focus:border-primary"
             />
           </div>
           <div>
@@ -47,8 +47,8 @@ export default function SupportPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={t('support.descriptionPlaceholder')}
-              rows={7}
-              className="w-full bg-surface border border-border-subtle rounded-lg px-4 py-3 font-body-md text-body-md focus:outline-none focus:border-primary resize-none"
+              rows={5}
+              className="w-full bg-surface border border-border-subtle rounded-2xl px-4 py-3 font-body-md text-body-md focus:outline-none focus:border-primary resize-none"
             />
           </div>
           <button
@@ -66,15 +66,15 @@ export default function SupportPage() {
         <div className="space-y-lg">
           <div>
             <p className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-2">{t('support.quickActions')}</p>
-            <div className="bg-surface-card rounded-xl custom-shadow overflow-hidden divide-y divide-border-subtle">
+            <div className="bg-surface-card rounded-3xl custom-shadow overflow-hidden divide-y divide-border-subtle">
               <a
                 href={whatsappLink(t('support.whatsappMessage'))}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center gap-3.5 p-md hover:bg-surface-container-low transition-colors"
               >
-                <div className="w-10 h-10 rounded-full bg-success-green/10 flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-success-green" style={{ fontSize: 20 }}>chat</span>
+                <div className="w-11 h-11 rounded-xl bg-success-green text-white flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined" style={{ fontSize: 22 }}>chat</span>
                 </div>
                 <div className="flex-1">
                   <p className="text-body-sm font-semibold">{t('support.whatsapp')}</p>
@@ -83,8 +83,8 @@ export default function SupportPage() {
                 <span className="material-symbols-outlined text-outline-variant rtl-flip" style={{ fontSize: 18 }}>chevron_right</span>
               </a>
               <a href={mailtoLink(t('support.emailSubject'), '')} className="flex items-center gap-3.5 p-md hover:bg-surface-container-low transition-colors">
-                <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined" style={{ fontSize: 20 }}>mail</span>
+                <div className="w-11 h-11 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined" style={{ fontSize: 22 }}>mail</span>
                 </div>
                 <div className="flex-1">
                   <p className="text-body-sm font-semibold">{t('support.email')}</p>
@@ -95,7 +95,7 @@ export default function SupportPage() {
             </div>
           </div>
 
-          <div className="bg-primary text-on-primary rounded-2xl p-lg custom-shadow">
+          <div className="bg-gradient-to-br from-zinc-900 to-zinc-700 text-white rounded-3xl p-lg custom-shadow-lg">
             <div className="w-11 h-11 rounded-full bg-on-primary/10 flex items-center justify-center mb-3">
               <span className="material-symbols-outlined" style={{ fontSize: 22 }}>help</span>
             </div>

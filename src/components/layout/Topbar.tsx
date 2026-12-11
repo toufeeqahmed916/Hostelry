@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../contexts/AuthContext';
 import { useOwnerProfile } from '../../hooks/useOwnerProfile';
 import { getAllGuests } from '../../lib/guests';
+import { getMyAlerts } from '../../lib/alerts';
 import { getAllPayments } from '../../lib/payments';
 import { getAllStaff, getSalaryPayments } from '../../lib/staff';
 import { getAllStudents } from '../../lib/tenants';
@@ -40,6 +41,7 @@ export default function Topbar({
   const staffQ = useQuery({ queryKey: ['staff', hostelId], queryFn: () => getAllStaff(hostelId) });
   const salaryQ = useQuery({ queryKey: ['salary-payments', hostelId], queryFn: () => getSalaryPayments(hostelId) });
   const guestsQ = useQuery({ queryKey: ['guests', hostelId], queryFn: () => getAllGuests(hostelId) });
+  const alertsQ = useQuery({ queryKey: ['my-alerts'], queryFn: getMyAlerts, staleTime: 5 * 60_000 });
 
   const unpaidStudents = (studentsQ.data ?? [])
     .filter((s) => s.active)
@@ -47,7 +49,8 @@ export default function Topbar({
   const unpaidStaff = (staffQ.data ?? [])
     .filter((s) => !(salaryQ.data ?? []).some((sp) => sp.staffId === s.id && sp.month === month && sp.year === year && sp.paid)).length;
   const guestAlerts = (guestsQ.data ?? []).filter((g) => g.active && getDaysRemaining(g.checkOutDate) <= 1).length;
-  const badgeCount = unpaidStudents + unpaidStaff + guestAlerts;
+  const unreadAlerts = (alertsQ.data ?? []).filter((a) => !a.readAt).length;
+  const badgeCount = unpaidStudents + unpaidStaff + guestAlerts + unreadAlerts;
 
   return (
     <header className="fixed top-0 end-0 start-0 md:start-64 h-16 bg-chrome z-40 flex justify-between items-center gap-2 px-md border-b border-on-chrome/10">

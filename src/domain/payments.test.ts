@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCollection, carryForwardAmount, newMonthAmount, outstandingOf } from './payments';
+import { applyCollection, applyExtraCharge, carryForwardAmount, newMonthAmount, outstandingOf } from './payments';
 
 describe('carry-forward', () => {
   it('is zero when nothing is open', () => {
@@ -40,5 +40,20 @@ describe('outstandingOf', () => {
   });
   it('is the remaining balance for open rows', () => {
     expect(outstandingOf({ amount: 12000, paidAmount: 5000, paid: false })).toBe(7000);
+  });
+});
+
+describe('applyExtraCharge', () => {
+  it('adds extra charges to the amount due', () => {
+    expect(applyExtraCharge({ amount: 12000, paidAmount: 0, extraCharges: 0 }, 1500)).toEqual({ amount: 13500, paid: false });
+  });
+  it('replaces the old extra amount instead of adding twice', () => {
+    expect(applyExtraCharge({ amount: 13500, paidAmount: 0, extraCharges: 1500 }, 500)).toEqual({ amount: 12500, paid: false });
+  });
+  it('re-opens a paid month when an extra charge is added', () => {
+    expect(applyExtraCharge({ amount: 12000, paidAmount: 12000, extraCharges: 0 }, 800)).toEqual({ amount: 12800, paid: false });
+  });
+  it('marks the month paid again when the extra is removed', () => {
+    expect(applyExtraCharge({ amount: 12800, paidAmount: 12000, extraCharges: 800 }, 0)).toEqual({ amount: 12000, paid: true });
   });
 });

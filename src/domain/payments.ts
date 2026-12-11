@@ -28,6 +28,14 @@ export const applyCollection = (amountDue: number, totalCollected: number) => ({
   remaining: Math.max(0, amountDue - totalCollected),
 });
 
+// Extra charges for one month (gas, internet, a fine...). The amount due
+// moves by the change, and the month is paid only if what was collected
+// still covers the new amount.
+export const applyExtraCharge = (p: { amount: number; paidAmount: number; extraCharges: number }, extra: number) => {
+  const amount = Math.max(0, p.amount - p.extraCharges + Math.max(0, Math.round(extra)));
+  return { amount, paid: p.paidAmount >= amount };
+};
+
 // What is still owed on a single payment row.
 export const outstandingOf = (p: { amount: number; paidAmount: number; paid: boolean }): number =>
   p.paid ? 0 : Math.max(0, p.amount - p.paidAmount);

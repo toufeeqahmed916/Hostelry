@@ -14,6 +14,7 @@ import DepositCard from './profile/DepositCard';
 import ReceiptsList from './profile/ReceiptsList';
 import SettlementSheet from './profile/SettlementSheet';
 import PaymentHistory from './profile/PaymentHistory';
+import ExtraCharge from './profile/ExtraCharge';
 import { getAllPayments, refreshRentRows } from '../../lib/payments';
 import { getNextDueDate } from '../../domain/rentCycle';
 import { formatPKR, formatDate, monthName } from '../../utils/format';
@@ -21,6 +22,7 @@ import { getCurrentPeriod } from '../../domain/period';
 import type { Student } from '../../types';
 import StudentStatusBadge from './StudentStatusBadge';
 import { useStudentPaymentInfo } from './useStudentPaymentInfo';
+import { bedShort } from '../../utils/beds';
 
 type Tab = 'info' | 'payments' | 'deposit';
 const circle = 'flex flex-col items-center gap-1 text-[11px] font-semibold';
@@ -128,7 +130,7 @@ export default function StudentDetailPage() {
             </div>
             <div className="min-w-0">
               <h1 className="font-headline-sm text-headline-sm truncate">{student.name}</h1>
-              <p className="text-xs opacity-75 truncate">{[student.roomName ?? t('tenants.noRoom'), t('tenants.bedLabel', { bed: student.bed })].join(' · ')}</p>
+              <p className="text-xs opacity-75 truncate">{[student.roomName ?? t('tenants.noRoom'), t('tenants.bedLabel', { bed: bedShort(student.bed) })].join(' · ')}</p>
               <p className="text-xs opacity-75 truncate">{t('tenants.joinedOn', { date: formatDate(student.joinDate) })}</p>
             </div>
           </div>
@@ -177,6 +179,7 @@ export default function StudentDetailPage() {
                 </p>
               </>
             )}
+            {payment && <ExtraCharge payment={payment} hostelId={hostelId} />}
             <div className="mt-3">
               {payment?.paid ? (
                 <div className="rounded-full py-3 bg-success-green/10 text-success-green flex items-center justify-center gap-2 text-sm font-semibold">

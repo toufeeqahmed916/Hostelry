@@ -14,16 +14,20 @@ const FEATURES = [
 ] as const;
 
 // The one plan, shown like an app-store paywall: price, promise, what you get.
-export default function PlanCard({ plan }: { plan: Plan | undefined }) {
+export default function PlanCard({ plan, loading = false }: { plan: Plan | undefined; loading?: boolean }) {
   const { t } = useTranslation();
   return (
     <div className="plan-glow rounded-[28px] p-[1.5px] custom-shadow-lg">
       <div className="rounded-[27px] bg-surface-card p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[34px] leading-none font-extrabold tracking-tight">
-              {plan ? formatPKR(plan.price) : '...'}
-            </p>
+            {plan ? (
+              <p className="text-[34px] leading-none font-extrabold tracking-tight">{formatPKR(plan.price)}</p>
+            ) : loading ? (
+              <p className="h-[34px] w-36 rounded-lg bg-surface-container animate-pulse" aria-hidden />
+            ) : (
+              <p className="text-headline-sm font-extrabold">{t('access.askPrice')}</p>
+            )}
             <p className="text-xs text-on-surface-variant mt-1.5">{plan?.lifetime === false ? t('access.perMonthShort') : t('access.oneTime')}</p>
           </div>
           <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-300 to-orange-500 text-white flex items-center justify-center shadow-md">

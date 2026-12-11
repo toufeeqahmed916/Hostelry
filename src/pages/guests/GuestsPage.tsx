@@ -5,10 +5,8 @@ import { useTranslation } from 'react-i18next';
 import EmptyState, { EmptyAction } from '../../components/ui/EmptyState';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import AppLayout from '../../components/layout/AppLayout';
-import Modal from '../../components/ui/Modal';
-import { Badge, Field, inputCls } from '../../components/ui/Field';
-import { CnicInput, MoneyInput, PhoneInput } from '../../components/ui/inputs';
-import { collectErrors, normalizeCnic, normalizePhone, todayISO, validateAmount, validateCnic, validatePastDate, validatePhone, validateRequired } from '../../domain/validation';
+import { Chips, Fab, HeroCard, HeroTile, ListCard, TopAdd } from '../../components/ui/kit';
+import { collectErrors, normalizeCnic, normalizePhone, validateAmount, validateCnic, validatePastDate, validatePhone, validateRequired } from '../../domain/validation';
 import { useAuth } from '../../contexts/AuthContext';
 import { createGuest, getAllGuests } from '../../lib/guests';
 import { getAllRooms } from '../../lib/rooms';
@@ -16,12 +14,11 @@ import { getAllStudents } from '../../lib/tenants';
 import { formatPKR, getInitials } from '../../utils/format';
 import { getDaysRemaining } from '../../utils/dates';
 import { availableBedsForRoom, occupantsForRoom } from '../../utils/beds';
+import GuestFormModal, { emptyGuestForm, type GuestFormErrors } from './GuestFormModal';
 
 type Filter = 'active' | 'past' | 'all';
 
-const emptyForm = () => ({ name: '', phone: '', cnic: '', roomId: '', bed: '', dailyRate: 0, days: 1, checkInDate: todayISO(), notes: '' });
-type FormErrors = Partial<Record<'name' | 'phone' | 'cnic' | 'dailyRate' | 'days' | 'checkInDate', string>>;
-
+// Short-stay guests: summary card, Staying now / Checked out chips, one list card.
 export default function GuestsPage() {
   const { hostel } = useAuth();
   const { t } = useTranslation();
@@ -30,17 +27,21 @@ export default function GuestsPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(emptyGuestForm);
   const [filter, setFilter] = useState<Filter>('active');
   const [search, setSearch] = useState('');
-  const [errors, setErrors] = useState<FormErrors>({});
+  const [errors, setErrors] = useState<GuestFormErrors>({});
+
+  const openAdd = (roomId = '') => {
+    setForm({ ...emptyGuestForm(), roomId });
+    setErrors({});
+    setModalOpen(true);
+  };
 
   useEffect(() => {
-    const roomId = (location.state as any)?.openAddForRoom;
-    if (roomId) {
-      setForm({ ...emptyForm(), roomId });
-      setErrors({});
-      setModalOpen(true);
+    const state = location.state as { openAddForRoom?: string; openAdd?: boolean } | null;
+    if (state?.openAddForRoom || state?.openAdd) {
+      openAdd(state.openAddForRoom ?? '');
       window.history.replaceState({}, '');
     }
   }, [location.state]);
@@ -51,12 +52,6 @@ export default function GuestsPage() {
   const rooms = roomsQ.data ?? [];
   const guests = guestsQ.data ?? [];
   const students = studentsQ.data ?? [];
-
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ['guests', hostelId] });
-    // A guest checking in/out changes bed occupancy shown on Rooms & Students too.
-    qc.invalidateQueries({ queryKey: ['rooms', hostelId] });
-  };
 
   const createMut = useMutation({
     mutationFn: () => {
@@ -72,12 +67,18 @@ export default function GuestsPage() {
         active: true,
       });
     },
-    onSuccess: () => { invalidate(); setModalOpen(false); setForm(emptyForm()); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['guests', hostelId] });
+      // A guest checking in changes bed occupancy shown on Rooms & Tenants too.
+      qc.invalidateQueries({ queryKey: ['rooms', hostelId] });
+      setModalOpen(false);
+      setForm(emptyGuestForm());
+    },
     meta: { successMessage: t('guests.checkedIn') },
   });
 
   const submit = () => {
-    const errs: FormErrors = collectErrors({
+    const errs: GuestFormErrors = collectErrors({
       name: validateRequired(form.name, t('common.name')),
       phone: validatePhone(form.phone),
       cnic: validateCnic(form.cnic),
@@ -90,24 +91,14 @@ export default function GuestsPage() {
   };
 
   const selectedRoom = rooms.find((r) => r.id === form.roomId);
-  const availableBeds = selectedRoom
-    ? availableBedsForRoom(selectedRoom.beds, occupantsForRoom(selectedRoom.id, students, guests))
-    : [];
+  const availableBeds = selectedRoom ? availableBedsForRoom(selectedRoom.beds, occupantsForRoom(selectedRoom.id, students, guests)) : [];
 
-  const selectRoom = (roomId: string) => setForm((f) => ({ ...f, roomId, bed: '' }));
-
+  const q = search.trim().toLowerCase();
   const filtered = guests
-  .filter((g) => {
-    if (filter === 'active') return g.active;
-    if (filter === 'past') return !g.active;
-    return true;
-  })
-  .filter((g) => {
-    if (!search.trim()) return true;
-    const q = search.trim().toLowerCase();
-    return g.name.toLowerCase().includes(q) || (g.roomName ?? '').toLowerCase().includes(q) || (g.phone ?? '').includes(q);
-  });
-  const activeCount = guests.filter((g) => g.active).length;
+    .filter((g) => (filter === 'active' ? g.active : filter === 'past' ? !g.active : true))
+    .filter((g) => !q || g.name.toLowerCase().includes(q) || (g.roomName ?? '').toLowerCase().includes(q) || (g.phone ?? '').includes(q));
+  const staying = guests.filter((g) => g.active);
+  const leavingSoon = staying.filter((g) => getDaysRemaining(g.checkOutDate) <= 1).length;
   const totalRevenue = guests.reduce((s, g) => s + g.totalAmount, 0);
 
   return (
@@ -116,149 +107,82 @@ export default function GuestsPage() {
       search={search}
       onSearchChange={setSearch}
       searchPlaceholder={t('tenants.searchPlaceholder')}
-      actions={
-        <button onClick={() => { setForm(emptyForm()); setErrors({}); setModalOpen(true); }} className="px-4 py-2.5 bg-on-chrome text-chrome rounded-lg font-label-md text-label-md flex items-center gap-2 whitespace-nowrap">
-          <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
-          {t('common.add')}
-        </button>
-      }
+      actions={<TopAdd label={t('common.add')} onClick={() => openAdd()} />}
     >
-      <div className="bg-primary text-on-primary rounded-2xl p-md custom-shadow">
-        <p className="text-xs opacity-60 tracking-wide">{t('guests.totalRevenue')}</p>
-        <p className="font-currency-display text-[28px] font-bold mt-1">{formatPKR(totalRevenue)}</p>
-        <p className="text-xs opacity-60 mt-1.5">{t('guests.stayingNowCount', { count: activeCount })}</p>
-      </div>
+      <HeroCard tone="from-sky-600 to-blue-800">
+        <p className="text-xs opacity-80">{t('guests.totalRevenue')}</p>
+        <p className="font-currency-display text-[30px] leading-tight truncate">{formatPKR(totalRevenue)}</p>
+        <div className="grid grid-cols-3 gap-2 mt-4">
+          <HeroTile icon="hotel" value={staying.length} label={t('guests.stayingNow')} />
+          <HeroTile icon="logout" tone={leavingSoon ? 'text-amber-300' : 'text-white'} value={leavingSoon} label={t('guests.leavingSoon')} />
+          <HeroTile icon="history" value={guests.length - staying.length} label={t('finance.checkedOut')} />
+        </div>
+      </HeroCard>
 
-      <div className="flex gap-2">
-        {(['active', 'past', 'all'] as Filter[]).map((f) => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`px-4 py-1.5 rounded-full text-body-sm font-semibold ${filter === f ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'}`}
-          >
-            {f === 'active' ? t('guests.stayingNow') : f === 'past' ? t('finance.checkedOut') : t('common.all')}
-          </button>
-        ))}
-      </div>
+      <Chips
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { key: 'active', label: t('guests.stayingNow'), count: staying.length },
+          { key: 'past', label: t('finance.checkedOut'), count: guests.length - staying.length },
+          { key: 'all', label: t('common.all'), count: guests.length },
+        ]}
+      />
 
       {guestsQ.isLoading && <SkeletonList rows={3} />}
       {!guestsQ.isLoading && filtered.length === 0 && (
         guests.length === 0 ? (
-          <EmptyState
-            icon="person_add"
-            title={t('guests.emptyTitle')}
-            message={t('guests.emptyMessage')}
-            action={<EmptyAction label={t('guests.add')} onClick={() => { setForm(emptyForm()); setErrors({}); setModalOpen(true); }} />}
-          />
+          <EmptyState icon="person_add" title={t('guests.emptyTitle')} message={t('guests.emptyMessage')} action={<EmptyAction label={t('guests.add')} onClick={() => openAdd()} />} />
         ) : (
           <EmptyState icon="filter_list_off" title={t('guests.noMatch')} />
         )
       )}
 
-      <div className="space-y-3">
-        {filtered.map((g) => {
-          const daysLeft = getDaysRemaining(g.checkOutDate);
-          const overdue = g.active && daysLeft < 0;
-          return (
-            <button
-              key={g.id}
-              onClick={() => navigate(`/guests/${g.id}`)}
-              className="w-full bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3 text-start hover:shadow-md transition-shadow"
-            >
-              <div className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: g.active ? 'rgb(var(--c-tint-blue))' : 'rgb(var(--c-surface-container))' }}>
-                <span className="font-bold text-sm" style={{ color: g.active ? 'rgb(var(--c-accent-blue))' : 'rgb(var(--c-muted))' }}>{getInitials(g.name)}</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-body-lg text-body-lg truncate">{g.name}</p>
-                <p className="text-xs text-on-surface-variant">{[g.roomName, g.bed, t('guests.days', { count: g.days })].filter(Boolean).join(' · ')}</p>
-              </div>
-              <div className="text-end shrink-0">
-                <p className="text-body-sm font-bold mb-1">{formatPKR(g.totalAmount)}</p>
-                {g.active ? (
-                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${overdue ? 'bg-error-container text-on-error-container' : 'bg-success-green/10 text-success-green'}`}>
-                    {overdue ? t('guests.daysOverdueShort', { count: Math.abs(daysLeft) }) : daysLeft === 0 ? t('guests.lastDay') : t('guests.daysLeftShort', { count: daysLeft })}
+      {filtered.length > 0 && (
+        <ListCard>
+          {filtered.map((g) => {
+            const daysLeft = getDaysRemaining(g.checkOutDate);
+            const overdue = g.active && daysLeft < 0;
+            return (
+              <button key={g.id} onClick={() => navigate(`/guests/${g.id}`)} className="w-full flex items-center gap-3 px-md py-3 text-start hover:bg-surface-container-low">
+                <span className={`w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 ${g.active ? 'bg-tint-blue text-accent-blue' : 'bg-surface-container text-on-surface-variant'}`}>
+                  {getInitials(g.name)}
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-body-md font-bold truncate">{g.name}</span>
+                  <span className="block text-xs text-on-surface-variant truncate">{[g.roomName, g.bed, t('guests.days', { count: g.days })].filter(Boolean).join(' · ')}</span>
+                </span>
+                <span className="text-end shrink-0">
+                  <span className="block text-body-sm font-bold">{formatPKR(g.totalAmount)}</span>
+                  <span className={`block text-[11px] font-semibold ${!g.active ? 'text-on-surface-variant' : overdue ? 'text-error' : daysLeft <= 1 ? 'text-pending-amber' : 'text-success-green'}`}>
+                    {!g.active
+                      ? t('finance.checkedOut')
+                      : overdue
+                        ? t('guests.daysOverdueShort', { count: Math.abs(daysLeft) })
+                        : daysLeft === 0
+                          ? t('guests.lastDay')
+                          : t('guests.daysLeftShort', { count: daysLeft })}
                   </span>
-                ) : (
-                  <Badge tone="neutral">{t('finance.checkedOut')}</Badge>
-                )}
-              </div>
-            </button>
-          );
-        })}
-      </div>
+                </span>
+              </button>
+            );
+          })}
+        </ListCard>
+      )}
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={t('guests.add')}>
-        <form noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <Field label={t('common.name')} error={errors.name}>
-            <input className={inputCls(errors.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t('welcome.phoneOptional')} error={errors.phone}>
-              <PhoneInput value={form.phone} error={errors.phone} onChange={(phone) => setForm({ ...form, phone })} />
-            </Field>
-            <Field label={t('tenants.cnicOptional')} error={errors.cnic}>
-              <CnicInput value={form.cnic} error={errors.cnic} onChange={(cnic) => setForm({ ...form, cnic })} />
-            </Field>
-          </div>
+      <Fab icon="person_add" label={t('guests.add')} onClick={() => openAdd()} />
 
-          <div className="mb-3">
-            <label className="block font-label-md text-label-md text-on-surface-variant mb-1.5">{t('tenants.selectRoom')}</label>
-            {rooms.length === 0 && <p className="text-body-sm text-on-surface-variant">{t('tenants.addRoomFirst')}</p>}
-            <div className="flex flex-wrap gap-2">
-              {rooms.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => selectRoom(r.id)}
-                  className={`px-4 py-2 rounded-full text-body-sm font-semibold ${form.roomId === r.id ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface'}`}
-                >
-                  {r.name}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {selectedRoom && (
-            <div className="mb-3">
-              <label className="block font-label-md text-label-md text-on-surface-variant mb-1.5">{t('tenants.selectBed')}</label>
-              {availableBeds.length === 0 ? (
-                <p className="text-body-sm text-error">{t('tenants.roomFull')}</p>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {availableBeds.map((bed) => (
-                    <button
-                      key={bed}
-                      type="button"
-                      onClick={() => setForm((f) => ({ ...f, bed }))}
-                      className={`px-4 py-2 rounded-full text-body-sm font-semibold ${form.bed === bed ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface'}`}
-                    >
-                      {bed}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t('guests.dailyRateRs')} error={errors.dailyRate}>
-              <MoneyInput value={form.dailyRate} error={errors.dailyRate} onChange={(dailyRate) => setForm({ ...form, dailyRate })} />
-            </Field>
-            <Field label={t('guests.numberOfDays')} error={errors.days}>
-              <input type="number" inputMode="numeric" min={1} step={1} className={inputCls(errors.days)} value={form.days} onChange={(e) => setForm({ ...form, days: Number(e.target.value) })} />
-            </Field>
-          </div>
-          <Field label={t('guests.checkInDate')} error={errors.checkInDate}>
-            <input type="date" max={todayISO()} className={inputCls(errors.checkInDate)} value={form.checkInDate} onChange={(e) => setForm({ ...form, checkInDate: e.target.value })} />
-          </Field>
-          <p className="text-xs text-on-surface-variant mb-3">
-            {t('guests.totalNote', { amount: formatPKR(Number(form.dailyRate) * Number(form.days)) })}
-          </p>
-          <button type="submit" disabled={createMut.isPending || !form.roomId || !form.bed} className="w-full py-3 bg-primary text-on-primary rounded-full font-label-md text-label-md disabled:opacity-50">
-            {t('guests.add')}
-          </button>
-        </form>
-      </Modal>
+      <GuestFormModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        form={form}
+        setForm={setForm}
+        errors={errors}
+        rooms={rooms}
+        availableBeds={availableBeds}
+        submitting={createMut.isPending}
+        onSubmit={submit}
+      />
     </AppLayout>
   );
 }

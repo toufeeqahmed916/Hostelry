@@ -5,6 +5,7 @@ import { formatDate, formatPKR } from '../../utils/format';
 import type { Student } from '../../types';
 import StudentStatusBadge from './StudentStatusBadge';
 import { useStudentPaymentInfo } from './useStudentPaymentInfo';
+import { bedShort } from '../../utils/beds';
 
 export interface StudentRowProps {
   student: Student;
@@ -55,7 +56,7 @@ export default function StudentTableRow({ student, hostelId, month, year, onView
           </div>
         </div>
       </td>
-      <td className="px-5 py-3 text-body-md cursor-pointer" onClick={onView}>{[student.roomName, t('tenants.bedLabel', { bed: student.bed })].filter(Boolean).join(' · ')}</td>
+      <td className="px-5 py-3 text-body-md cursor-pointer" onClick={onView}>{[student.roomName, t('tenants.bedLabel', { bed: bedShort(student.bed) })].filter(Boolean).join(' · ')}</td>
       <td className="px-5 py-3 font-semibold text-body-md cursor-pointer" onClick={onView}>{formatPKR(student.rent)}</td>
       <td className="px-5 py-3">
         <StudentStatusBadge status={status} student={student} />

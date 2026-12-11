@@ -10,7 +10,7 @@ const student = (id: string, joinDate: string, extra: Partial<Student> = {}): St
 
 const pay = (studentId: string, month: number, year: number, extra: Partial<Payment> = {}): Payment => ({
   id: `${studentId}-${year}-${month}`, hostelId: 'h', studentId, month, year, amount: 10000, paid: false, paidAmount: 0,
-  carriedAmount: 0, rolledForward: false, promiseDate: null, paidDate: null, createdAt: '', ...extra,
+  carriedAmount: 0, extraCharges: 0, rolledForward: false, promiseDate: null, paidDate: null, createdAt: '', ...extra,
 });
 
 describe('classifyStudent', () => {

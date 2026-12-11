@@ -27,7 +27,7 @@ export default function FinanceOverview({
     { label: t('finance.outstanding'), value: numbers.outstanding, tone: numbers.outstanding > 0 ? 'text-amber-300' : 'text-emerald-300', icon: 'hourglass_top' },
   ];
   if (isIncome && guests && guests.total > 0) {
-    tiles.push({ label: t('finance.guestStays', { count: guests.count }), value: guests.total, tone: 'text-sky-300', icon: 'person_pin' });
+    tiles.push({ label: t('finance.guestIncome'), value: guests.total, tone: 'text-sky-300', icon: 'person_pin' });
   }
 
   return (
@@ -51,9 +51,9 @@ export default function FinanceOverview({
       </div>
       <div className={`grid gap-2 mt-4 relative ${tiles.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
         {tiles.map((x) => (
-          <div key={x.icon} className="rounded-2xl bg-white/10 px-3 py-2.5 min-w-0">
+          <div key={x.icon} className="rounded-2xl bg-white/10 px-2.5 py-2.5 min-w-0">
             <span className={`material-symbols-outlined ${x.tone}`} style={{ fontSize: 18 }}>{x.icon}</span>
-            <p className="font-bold text-body-sm truncate mt-0.5">{formatPKR(x.value)}</p>
+            <p className="font-bold text-[12px] min-[400px]:text-body-sm truncate mt-0.5">{formatPKR(x.value)}</p>
             <p className="text-[11px] opacity-75 truncate">{x.label}</p>
           </div>
         ))}

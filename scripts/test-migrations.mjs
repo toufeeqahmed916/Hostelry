@@ -459,5 +459,35 @@ const oN = (await q(`select plan, plan_expires_at from organizations where id = 
 ok(oN.plan === 'lifetime' && oN.plan_expires_at === null, 'admin can move a client to lifetime');
 await expectError(async () => { await as(A); await db.query(`select admin_make_lifetime('${A}')`); }, 'an owner cannot make themselves lifetime', /not allowed/);
 
+console.log('▶ 0015 — extra charges, register details, alerts');
+await as(A);
+await db.query(`update payments set extra_charges = 500, extra_note = 'Gas', amount = amount + 500
+  where student_id = '11000000-0000-4000-8000-000000000002' and not rolled_forward`);
+ok((await q(`select extra_note from payments where extra_charges = 500`)).length >= 1, 'owner can add extra charges to a month');
+await db.query(`update guests set father_name = 'Khan Sb', home_address = 'Peshawar' where name = 'Guest Khan'`);
+ok((await q(`select father_name from guests where name = 'Guest Khan'`))[0].father_name === 'Khan Sb', 'guest father name + address saved (register)');
+await db.exec('reset role');
+const made = (await q(`select queue_daily_alerts('2027-01-02') n`))[0].n;
+ok(made >= 2, `daily alerts made for owners with dues (${made})`);
+ok((await q(`select queue_daily_alerts('2027-01-02') n`))[0].n === 0, 'running the daily alerts twice the same day makes no duplicates');
+const dueA = (await q(`select params from notifications where user_id = '${A}' and kind = 'dues'`))[0]?.params;
+ok(dueA && dueA.amount > 0 && dueA.overdue >= 1, 'A gets a dues alert with amount and overdue count');
+await as(A);
+ok((await q(`select distinct user_id from notifications`)).every((r) => r.user_id === A), 'A sees only their own alerts');
+await db.query(`update notifications set read_at = now() where user_id = '${A}'`);
+ok((await q(`select count(*)::int c from notifications where read_at is null`))[0].c === 0, 'A can mark alerts read');
+await db.query(`insert into notification_settings (dues) values (false)`);
+await db.query(`insert into notification_subscriptions (endpoint, p256dh, auth) values ('https://push.example/abc', 'k', 'a')`);
+await db.exec('reset role');
+await expectError(async () => { await as(A); await db.query(`insert into notifications (user_id, kind, dedupe_key) values ('${A}', 'dues', 'x')`); }, 'owners cannot make alerts themselves', /permission|row-level/);
+await expectError(async () => { await as(B); await db.query(`select * from push_config`); }, 'push settings are hidden from the app', /permission/);
+await db.exec('reset role');
+await q(`select queue_daily_alerts('2027-01-03')`);
+ok((await q(`select count(*)::int c from notifications where user_id = '${A}' and kind = 'dues' and dedupe_key like '%2027-01-03'`))[0].c === 0, 'no dues alert after the owner turns dues alerts off');
+ok((await q(`select count(*)::int c from notifications where user_id = '${B}' and dedupe_key like '%2027-01-03'`))[0].c >= 1, 'other owners still get theirs');
+ok((await q(`select count(*)::int c from notifications where user_id = '${ADMIN}' and kind = 'access_request'`))[0].c >= 1, 'platform admin gets an alert for a new Get access request');
+ok((await q(`select kick_push_sender() k`))[0].k === false, 'push sender waits quietly until pg_net and push_config are set up');
+ok((await q(`select count(*)::int c from cron.job where jobname in ('hostelry-daily-alerts', 'hostelry-push')`))[0].c === 2, 'daily alerts (09:00 PKT) and push check are scheduled');
+
 console.log(`\n${fail === 0 ? 'ALL PASSED' : 'FAILURES'}: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

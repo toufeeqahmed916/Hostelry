@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import EmptyState from '../../components/ui/EmptyState';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import AppLayout from '../../components/layout/AppLayout';
+import { Chips, ListCard } from '../../components/ui/kit';
 import { useAuth } from '../../contexts/AuthContext';
 import { getFullActivity } from '../../lib/activity';
 import { ActivityItem } from '../../types';
@@ -30,13 +31,23 @@ const groupByDate = (items: ActivityItem[]): { label: string; items: ActivityIte
 };
 
 
+type Filter = 'all' | 'in' | 'out';
+
+// Everything that happened, newest first, one card per day.
+// Chips filter to money in (+) or money out (-).
 export default function HistoryPage() {
   const { hostel } = useAuth();
   const { t } = useTranslation();
   const hostelId = hostel!.id;
+  const [filter, setFilter] = useState<Filter>('all');
   const activityQ = useQuery({ queryKey: ['activity-full', hostelId], queryFn: () => getFullActivity(hostelId) });
   const activity = activityQ.data ?? [];
-  const grouped = useMemo(() => groupByDate(activity), [activity]);
+  const shown = useMemo(
+    () => activity.filter((a) => filter === 'all' || (filter === 'in' ? a.sign === '+' : a.sign === '-')),
+    [activity, filter]
+  );
+  const grouped = useMemo(() => groupByDate(shown), [shown]);
+  const sum = (sign: '+' | '-') => activity.filter((a) => a.sign === sign).reduce((n, a) => n + (a.amount ?? 0), 0);
 
   return (
     <AppLayout title={t('nav.history')}>
@@ -46,32 +57,58 @@ export default function HistoryPage() {
         <EmptyState icon="history" title={t('history.emptyTitle')} message={t('history.emptyMessage')} />
       )}
 
+      {activity.length > 0 && (
+        <>
+          <div className="grid grid-cols-2 gap-card-gap">
+            <div className="rounded-3xl bg-success-green/10 p-md">
+              <span className="material-symbols-outlined text-success-green" style={{ fontSize: 20 }}>south_west</span>
+              <p className="font-bold text-body-lg text-success-green truncate">{formatPKR(sum('+'))}</p>
+              <p className="text-xs text-on-surface-variant">{t('history.moneyIn')}</p>
+            </div>
+            <div className="rounded-3xl bg-error/10 p-md">
+              <span className="material-symbols-outlined text-error" style={{ fontSize: 20 }}>north_east</span>
+              <p className="font-bold text-body-lg text-error truncate">{formatPKR(sum('-'))}</p>
+              <p className="text-xs text-on-surface-variant">{t('history.moneyOut')}</p>
+            </div>
+          </div>
+          <Chips
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { key: 'all', label: t('common.all'), count: activity.length },
+              { key: 'in', label: t('history.moneyIn'), count: activity.filter((a) => a.sign === '+').length },
+              { key: 'out', label: t('history.moneyOut'), count: activity.filter((a) => a.sign === '-').length },
+            ]}
+          />
+        </>
+      )}
+
       <div className="space-y-5">
         {grouped.map((group) => (
-          <div key={group.label}>
-            <p className="text-xs font-bold text-on-surface-variant tracking-wide mb-2 uppercase">{group.label}</p>
-            <div className="space-y-2">
+          <section key={group.label}>
+            <p className="text-xs font-bold text-on-surface-variant tracking-wide mb-2 ms-1 uppercase">{group.label}</p>
+            <ListCard>
               {group.items.map((item) => (
-                <div key={item.id} className="bg-surface-card rounded-xl p-md custom-shadow flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: item.iconBg }}>
-                    <span className="material-symbols-outlined" style={{ color: item.iconColor, fontSize: 18 }}>{item.icon}</span>
+                <div key={item.id} className="flex items-center gap-3 px-md py-3">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: item.iconBg }}>
+                    <span className="material-symbols-outlined" style={{ color: item.iconColor, fontSize: 20 }}>{item.icon}</span>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-body-sm text-body-sm font-bold truncate">{item.title}</p>
+                    <p className="text-body-sm font-bold truncate">{item.title}</p>
                     <p className="text-xs text-on-surface-variant truncate">{item.subtitle}</p>
                   </div>
                   {item.amount != null && (
                     <span
                       dir="ltr"
-                      className={`font-bold text-body-sm shrink-0 ${item.sign === '-' ? 'text-error-red' : item.sign === '+' ? 'text-success-green' : 'text-on-surface-variant'}`}
+                      className={`font-bold text-body-sm shrink-0 ${item.sign === '-' ? 'text-error' : item.sign === '+' ? 'text-success-green' : 'text-on-surface-variant'}`}
                     >
                       {item.sign ? `${item.sign} ` : ''}{formatPKR(item.amount)}
                     </span>
                   )}
                 </div>
               ))}
-            </div>
-          </div>
+            </ListCard>
+          </section>
         ))}
       </div>
     </AppLayout>

@@ -25,9 +25,12 @@ export interface PlatformSettings extends PaymentAccounts {
   appUrl: string | null;
 }
 
+// Fallback sales WhatsApp (923XXXXXXXXX) from Netlify / .env, used until it is set in /admin.
+const ENV_SALES = (import.meta.env.VITE_SALES_WHATSAPP as string | undefined)?.replace(/\D/g, '') || null;
+
 export const getPlatformSettings = async (): Promise<PlatformSettings> => {
   const { data, error } = await supabase.from('platform_settings').select('*').eq('id', 1).maybeSingle();
-  if (error && isMissingInDatabase(error)) return { salesWhatsapp: null, appUrl: null };
+  if (error && isMissingInDatabase(error)) return { salesWhatsapp: ENV_SALES, appUrl: null };
   throwIfError(error);
   return {
     jazzcashNumber: data?.jazzcash_number ?? null,
@@ -38,7 +41,7 @@ export const getPlatformSettings = async (): Promise<PlatformSettings> => {
     iban: data?.iban ?? null,
     accountTitle: data?.account_title ?? null,
     raastId: data?.raast_id ?? null,
-    salesWhatsapp: data?.sales_whatsapp ?? null,
+    salesWhatsapp: data?.sales_whatsapp ?? ENV_SALES,
     appUrl: data?.app_url ?? null,
   };
 };

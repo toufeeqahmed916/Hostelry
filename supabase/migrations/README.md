@@ -76,3 +76,10 @@ where jobid = (select jobid from cron.job where jobname = 'hostelry-daily-rent')
 order by start_time desc limit 5;
 ```
 `succeeded` every night at 19:30 UTC (00:30 Pakistan time) means it's working.
+
+## Later files
+
+- `0013`, `0014`: see `docs/PHASE7_REPORT.md`.
+- `0015_extra_charges_register_alerts.sql` (extra charges, Hotel Eye register, alerts):
+  SQL Editor → New query → paste → **Run**. Push alerts on phones need a few more
+  steps; see `docs/PHASE8_9_REPORT.md`.

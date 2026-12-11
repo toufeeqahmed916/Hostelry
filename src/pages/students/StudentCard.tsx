@@ -6,6 +6,7 @@ import StudentStatusBadge from './StudentStatusBadge';
 import { TenantAvatar } from './profile/TenantProfileCard';
 import type { StudentRowProps } from './StudentTableRow';
 import { useStudentPaymentInfo } from './useStudentPaymentInfo';
+import { bedShort } from '../../utils/beds';
 
 const RAIL = { paid: 'bg-success-green', partial: 'bg-pending-amber', overdue: 'bg-error', unpaid: 'bg-pending-amber', upcoming: 'bg-outline-variant', inactive: 'bg-outline-variant' } as const;
 
@@ -28,7 +29,7 @@ export default function StudentCard({ student, hostelId, month, year, onView, on
               <span className="font-bold text-body-md truncate">{student.name}</span>
             </span>
             <span className="block text-xs text-on-surface-variant truncate">
-              {[student.roomName ?? t('tenants.noRoom'), student.bed && t('tenants.bedLabel', { bed: student.bed })].filter(Boolean).join(' · ')}
+              {[student.roomName ?? t('tenants.noRoom'), student.bed && t('tenants.bedLabel', { bed: bedShort(student.bed) })].filter(Boolean).join(' · ')}
             </span>
             <span className="block text-xs font-semibold mt-0.5 truncate">
               {isPartiallyPaid && payment
