@@ -9,6 +9,7 @@ import Modal from '../../components/ui/Modal';
 import { Field, inputClass } from '../../components/ui/Field';
 import { BackRow, HeroCard, ListCard, Segmented } from '../../components/ui/kit';
 import { roleLook } from './StaffPage';
+import StaffMoneyCard from './StaffMoneyCard';
 import { MoneyInput } from '../../components/ui/inputs';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { formatPhone, validateAmount } from '../../domain/validation';
@@ -176,6 +177,8 @@ export default function StaffDetailPage() {
             <p className="text-[11px] text-on-surface-variant text-center mt-2">{t('staff.addedToExpenses', { date: formatDate(currentPayment.paidDate) })}</p>
           )}
         </section>
+
+        <StaffMoneyCard salaries={allPayments} advances={advances} month={month} year={year} />
 
         <Segmented
           value={tab}

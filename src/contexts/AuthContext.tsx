@@ -83,34 +83,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const stampOpenedNow = () => localStorage.setItem(LAST_OPENED_KEY, new Date().toISOString());
 
   useEffect(() => {
-    (async () => {
-      const current = await auth.getSession();
-
-      if (current && isStale()) {
-        await auth.signOut();
-        setSession(null);
+    let done = false;
+    const finish = () => {
+      if (!done) {
+        done = true;
         setLoading(false);
-        return;
       }
+    };
+    // Safety net: never stay on the splash screen forever (bad network, wrong phone clock).
+    const giveUp = window.setTimeout(finish, 15_000);
 
-      if (current) stampOpenedNow();
-      setSession(current);
-      if (current?.user?.id) await loadHostel(current);
-      setLoading(false);
+    (async () => {
+      try {
+        const current = await auth.getSession();
+
+        if (current && isStale()) {
+          await auth.signOut().catch(() => undefined);
+          setSession(null);
+          return;
+        }
+
+        if (current) stampOpenedNow();
+        setSession(current);
+        if (current?.user?.id) await loadHostel(current);
+      } catch {
+        // Offline or Supabase unreachable: show the app; React Query serves cached data.
+      } finally {
+        window.clearTimeout(giveUp);
+        finish();
+      }
     })();
 
-    const unsubscribe = auth.onAuthChange(async (_event, newSession) => {
+    // Supabase holds a lock while it runs this listener. Calling the database from
+    // inside it (and waiting) deadlocks when the login is being renewed, which left
+    // the app stuck on the splash screen. So the hostel is loaded just after.
+    const unsubscribe = auth.onAuthChange((event, newSession) => {
       setSession(newSession);
       if (newSession?.user?.id) {
         stampOpenedNow();
-        await loadHostel(newSession);
+        if (event === 'TOKEN_REFRESHED') return; // same person, nothing to reload
+        window.setTimeout(() => { loadHostel(newSession).catch(() => undefined); }, 0);
       } else {
         setHostel(null);
         setIsAdmin(false);
       }
     });
 
-    return unsubscribe;
+    return () => {
+      window.clearTimeout(giveUp);
+      unsubscribe();
+    };
   }, []);
 
   // The chosen hostel, if it is still one of ours and active; else the own account.

@@ -492,5 +492,15 @@ ok((await q(`select count(*)::int c from cron.job where jobname in ('hostelry-da
 console.log('▶ 0016 — security hardening');
 ok(!(await q(`select allowed_mime_types m from storage.buckets where id = 'logos'`))[0].m.includes('image/svg+xml'), 'logos no longer accept SVG files (they can hide scripts)');
 
+console.log('▶ 0017 — hostel name from the profile');
+await db.exec('reset role');
+await db.query(`update organizations set name = 'My Hostel', display_name = 'My Hostel' where id = '${B}'`);
+await db.query(`insert into app_settings (hostel_id, key, value) values ('${B}', 'hostelName', 'Wasii Hostel') on conflict (hostel_id, key) do update set value = excluded.value`);
+await db.query(`update organizations set display_name = 'Al-Hamd Boys' where id = '${A}'`);
+await db.exec(sql('supabase/migrations/0017_sync_hostel_names.sql'));
+await db.exec(sql('supabase/migrations/0017_sync_hostel_names.sql'));
+ok((await q(`select display_name from organizations where id = '${B}'`))[0].display_name === 'Wasii Hostel', 'default "My Hostel" name replaced by the name in the profile');
+ok((await q(`select display_name from organizations where id = '${A}'`))[0].display_name === 'Al-Hamd Boys', 'a brand name chosen on purpose is kept');
+
 console.log(`\n${fail === 0 ? 'ALL PASSED' : 'FAILURES'}: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

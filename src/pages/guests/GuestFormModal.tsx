@@ -41,7 +41,7 @@ export default function GuestFormModal({
           <Field label={t('profile.fatherName')}>
             <input className={inputCls()} value={form.fatherName} maxLength={80} onChange={(e) => setForm({ ...form, fatherName: e.target.value })} />
           </Field>
-          <Field label={t('profile.homeAddress')}>
+          <Field label={`${t('profile.homeAddress')} (${t('common.optional')})`}>
             <input className={inputCls()} value={form.homeAddress} maxLength={160} onChange={(e) => setForm({ ...form, homeAddress: e.target.value })} />
           </Field>
         </div>

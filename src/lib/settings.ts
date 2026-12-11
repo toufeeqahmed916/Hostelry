@@ -41,10 +41,28 @@ export const getSetting = async (hostelId: string, key: string): Promise<string 
 };
 
 export const saveOwner = async (hostelId: string, owner: { name: string; hostelName: string; phone: string }) => {
+  const oldName = await getSetting(hostelId, 'hostelName').catch(() => null);
   await saveSetting(hostelId, 'ownerName', owner.name);
   await saveSetting(hostelId, 'hostelName', owner.hostelName);
+  await syncDisplayName(hostelId, owner.hostelName, oldName).catch(() => undefined);
   await saveSetting(hostelId, 'ownerPhone', owner.phone);
   await saveSetting(hostelId, 'onboardingDone', 'true');
+};
+
+// Receipts, the vacancy card and the login page use the organization's display
+// name. Keep it the same as the hostel name in the profile, unless it was set to
+// something else on purpose (Branding settings or /admin).
+const syncDisplayName = async (hostelId: string, newName: string, oldName: string | null) => {
+  const name = newName.trim();
+  if (!name) return;
+  const { data: h } = await supabase.from('hostels').select('organization_id').eq('id', hostelId).maybeSingle();
+  const orgId = h?.organization_id;
+  if (!orgId || orgId !== hostelId) return; // only the owner's main hostel names the organization
+  const { data: o } = await supabase.from('organizations').select('name, display_name').eq('id', orgId).maybeSingle();
+  if (!o) return;
+  const current = (o.display_name ?? '').trim();
+  if (current && current !== o.name && current !== (oldName ?? '').trim()) return; // custom brand name: leave it
+  await supabase.from('organizations').update({ display_name: name, updated_at: new Date().toISOString() }).eq('id', orgId);
 };
 
 export const getOwner = async (hostelId: string): Promise<{ name: string; hostelName: string; phone: string } | null> => {

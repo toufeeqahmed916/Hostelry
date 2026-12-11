@@ -7,6 +7,7 @@ import { toast } from '../../components/ui/toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBrand } from '../../contexts/BrandContext';
 import { formatPhone, normalizePhone, validatePhone } from '../../domain/validation';
+import { forgetBrand } from '../../lib/receipts';
 import { appLink, claimAppLink, getBrandSettings, saveBranding, uploadLogo } from '../../lib/branding';
 import { useInstallPrompt } from '../../hooks/useInstallPrompt';
 
@@ -39,6 +40,8 @@ export default function BrandingSettings() {
 
   const done = () => {
     qc.invalidateQueries({ queryKey: ['brand-settings', orgId] });
+    forgetBrand(); // receipts and the vacancy card use the new name / logo straight away
+    qc.invalidateQueries({ queryKey: ['brand'] });
     reload();
   };
 

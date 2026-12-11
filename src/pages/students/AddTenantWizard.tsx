@@ -159,7 +159,7 @@ export default function AddTenantWizard({ open, onClose, initialRoomId, initialB
               <Field label={t('profile.fatherName')}>
                 <input className={inputCls()} value={f.fatherName} onChange={(e) => set({ fatherName: e.target.value })} />
               </Field>
-              <Field label={t('profile.guardianPhone')} error={errors.guardianPhone}>
+              <Field label={`${t('profile.guardianPhone')} (${t('common.optional')})`} error={errors.guardianPhone}>
                 <PhoneInput value={f.guardianPhone} error={errors.guardianPhone} onChange={(guardianPhone) => set({ guardianPhone })} />
               </Field>
             </div>

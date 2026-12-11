@@ -85,6 +85,8 @@ export interface Brand {
   showPoweredBy: boolean;
 }
 const brandCache = new Map<string, Promise<Brand>>();
+// After the owner changes the hostel name, logo or colour.
+export const forgetBrand = () => brandCache.clear();
 
 const loadBrand = async (hostelId: string, organizationId?: string | null): Promise<Brand> => {
   const owner = await getOwner(hostelId).catch(() => null);
@@ -99,11 +101,14 @@ const loadBrand = async (hostelId: string, organizationId?: string | null): Prom
   if (organizationId) {
     const { data } = await supabase
       .from('organizations')
-      .select('display_name, logo_url, primary_color, contact_phone, address, show_powered_by')
+      .select('name, display_name, logo_url, primary_color, contact_phone, address, show_powered_by')
       .eq('id', organizationId)
       .maybeSingle();
     if (data) {
-      brand.hostelName = data.display_name || brand.hostelName;
+      // A display name still equal to the first name the account got (often "My Hostel")
+      // was never chosen on purpose: the name in the owner's profile wins then.
+      const custom = data.display_name && data.display_name !== data.name ? data.display_name : null;
+      brand.hostelName = custom || owner?.hostelName || data.display_name || brand.hostelName;
       brand.hostelPhone = data.contact_phone || brand.hostelPhone;
       brand.hostelAddress = data.address || null;
       brand.logoUrl = data.logo_url || null;

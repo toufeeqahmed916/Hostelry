@@ -688,7 +688,15 @@
     "advanceShort": "Advance",
     "noAdvances": "No advances given yet.",
     "paidShort": "Paid this month",
-    "leftToPay": "Still to pay"
+    "leftToPay": "Still to pay",
+    "money": {
+      "thisMonth": "Money given in {{month}}",
+      "split": "Salary {{salary}} + advance {{advance}}",
+      "allTime": "All time",
+      "showAll": "Show all {{count}} months",
+      "showLess": "Show less",
+      "rule": "Counted in the month the money was given. An advance counts when it is given; the next salary counts only the cash paid after the advance is taken off."
+    }
   },
   "reports": {
     "month": "Month",

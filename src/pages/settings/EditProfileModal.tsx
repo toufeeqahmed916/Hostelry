@@ -8,6 +8,7 @@ import { collectErrors, formatPhone, normalizePhone, validatePhone, validateRequ
 import { useAuth } from '../../contexts/AuthContext';
 import { useOwnerProfile } from '../../hooks/useOwnerProfile';
 import { saveOwner } from '../../lib/settings';
+import { forgetBrand } from '../../lib/receipts';
 
 // Owner name, hostel name and phone, in a popup (shared with the Expo app).
 export default function EditProfileModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -28,7 +29,9 @@ export default function EditProfileModal({ open, onClose }: { open: boolean; onC
   const save = useMutation({
     mutationFn: () => saveOwner(hostel!.id, { name: form.name.trim(), hostelName: form.hostelName.trim(), phone: normalizePhone(form.phone) }),
     onSuccess: async () => {
+      forgetBrand();
       await qc.invalidateQueries({ queryKey: ['owner-profile', hostel!.id] });
+      qc.invalidateQueries({ queryKey: ['brand'] });
       onClose();
     },
     meta: { successMessage: t('profile.saved') },

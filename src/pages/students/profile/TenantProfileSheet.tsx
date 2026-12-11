@@ -113,7 +113,7 @@ export default function TenantProfileSheet({ open, onClose, student }: { open: b
         </div>
         <div className="grid grid-cols-2 gap-3">
           {text('fatherName', t('profile.fatherName'))}
-          <Field label={t('profile.guardianPhone')} error={errors.guardianPhone}>
+          <Field label={`${t('profile.guardianPhone')} (${t('common.optional')})`} error={errors.guardianPhone}>
             <PhoneInput value={f.guardianPhone} error={errors.guardianPhone} onChange={(guardianPhone) => setF({ ...f, guardianPhone })} />
           </Field>
         </div>
