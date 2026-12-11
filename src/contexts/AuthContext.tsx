@@ -38,10 +38,10 @@ const applyPreferredLanguage = async (session: Session) => {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-// Matches the mobile app: if the browser hasn't been opened in over
-// 15 days, sign out automatically rather than leaving a stale session
+// If the app has not been opened in over
+// 90 days, sign out automatically rather than leaving a stale session
 // open indefinitely on a shared or forgotten device.
-const INACTIVITY_LIMIT_DAYS = 15;
+const INACTIVITY_LIMIT_DAYS = 90;
 const LAST_OPENED_KEY = 'hostelry_last_opened_at';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -80,7 +80,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const daysSince = (Date.now() - new Date(lastOpened).getTime()) / (1000 * 60 * 60 * 24);
     return daysSince > INACTIVITY_LIMIT_DAYS;
   };
-  const stampOpenedNow = () => localStorage.setItem(LAST_OPENED_KEY, new Date().toISOString());
+  const stampOpenedNow = () => {
+    localStorage.setItem(LAST_OPENED_KEY, new Date().toISOString());
+    // Ask the phone to keep the saved login, so it is not cleared when space is low.
+    navigator.storage?.persist?.().catch(() => undefined);
+  };
 
   useEffect(() => {
     let done = false;

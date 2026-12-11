@@ -1,195 +1,120 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import BrandMark from '../../components/brand/BrandMark';
-import { PhoneInput } from '../../components/ui/inputs';
-import { friendlyError } from '../../components/ui/toast';
-import { clearDraft, loadDraft, useDraft } from '../../hooks/useDraft';
-import { getPlans, getPlatformSettings, submitAccessRequest } from '../../lib/access';
-import { amountFor, EMAIL_RE } from '../../domain/access';
-import { normalizePhone, validatePhone } from '../../domain/validation';
-import { formatPKR } from '../../utils/format';
-import { buildWhatsAppLink } from '../../utils/whatsapp';
-import AccessShell, { IconInput, WhatsAppIcon } from './AccessShell';
-import PlanCard from './PlanCard';
-import PaymentProof, { accountsFor, type ProofValue } from './PaymentProof';
-import AccessDone from './AccessDone';
+import HostelryLogo from '../../components/brand/HostelryLogo';
+import LanguageToggle from '../../components/LanguageToggle';
+import { getPlatformSettings } from '../../lib/access';
+import { WhatsAppIcon } from './AccessShell';
+import { BrandArt, DuesArt, HisaabArt, ReceiptArt, RoomsArt } from './ShowcaseArt';
 
-const DRAFT = 'get-access';
-const MAX_FILE = 5 * 1024 * 1024;
-const EMPTY = { ownerName: '', whatsapp: '', email: '', city: '', hostel: '' };
-type Form = typeof EMPTY;
-type Errors = Partial<Record<keyof Form | 'method' | 'file', string | null>>;
-const STEPS = ['plan', 'you', 'pay'] as const;
+const SLIDES: { key: string; Art: ComponentType }[] = [
+  { key: 'dues', Art: DuesArt },
+  { key: 'receipts', Art: ReceiptArt },
+  { key: 'rooms', Art: RoomsArt },
+  { key: 'hisaab', Art: HisaabArt },
+  { key: 'brand', Art: BrandArt },
+];
+const EVERY_MS = 3000;
 
-const clean = (e: Errors): Errors => Object.fromEntries(Object.entries(e).filter(([, v]) => v)) as Errors;
-
-// "Get access": 3 short screens instead of one long form.
-//   1. the plan (pay once, use forever)   2. you and your hostel   3. pay + proof
-// No login is made here: Hostelry checks the payment and approves in /admin.
+// "Get access": a short tour of what Hostelry does, then one button to ask on
+// WhatsApp. No prices here: plans and payment are agreed on WhatsApp, then the
+// admin adds the client (/admin -> Add client).
 export default function GetAccess() {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [step, setStep] = useState(0);
-  const [f, setF] = useState<Form>(() => ({ ...EMPTY, ...(loadDraft<Form>(DRAFT) ?? {}) }));
-  const [proof, setProof] = useState<ProofValue>({ method: '', tid: '', file: null });
-  const [errors, setErrors] = useState<Errors>({});
-  const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const { t, i18n } = useTranslation();
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchX = useRef<number | null>(null);
+  const settings = useQuery({ queryKey: ['platform-settings'], queryFn: getPlatformSettings, staleTime: 10 * 60_000 });
+  const whatsapp = settings.data?.salesWhatsapp ?? null;
+  const rtl = i18n.dir() === 'rtl';
+  const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-  const plans = useQuery({ queryKey: ['plans'], queryFn: getPlans, staleTime: 10 * 60_000 });
-  const accounts = useQuery({ queryKey: ['platform-settings'], queryFn: getPlatformSettings, staleTime: 10 * 60_000 });
-  useDraft(DRAFT, f, !done);
-  const plan = plans.data?.[0];
-  const amount = amountFor(plan, 1);
-  const whatsapp = accounts.data?.salesWhatsapp ?? null;
-  const set = (k: keyof Form, v: string) => setF((x) => ({ ...x, [k]: v }));
+  // Next slide every 3 seconds, back to the first after the last.
+  useEffect(() => {
+    if (paused || reduceMotion) return;
+    const id = window.setTimeout(() => setIndex((i) => (i + 1) % SLIDES.length), EVERY_MS);
+    return () => window.clearTimeout(id);
+  }, [index, paused, reduceMotion]);
 
-  const go = (n: number) => {
-    setErrors({});
-    setStep(n);
-    window.scrollTo({ top: 0 });
+  const go = (i: number) => setIndex((i + SLIDES.length) % SLIDES.length);
+  const onTouchEnd = (x: number) => {
+    if (touchX.current === null) return;
+    const dx = x - touchX.current;
+    touchX.current = null;
+    setPaused(false);
+    if (Math.abs(dx) < 40) return;
+    const forward = rtl ? dx > 0 : dx < 0;
+    go(index + (forward ? 1 : -1));
   };
 
-  const checkYou = (): Errors =>
-    clean({
-      ownerName: f.ownerName.trim().length < 2 ? t('access.errors.name') : null,
-      whatsapp: validatePhone(f.whatsapp, { required: true }),
-      email: EMAIL_RE.test(f.email.trim()) ? null : t('access.errors.email'),
-      city: f.city.trim().length < 2 ? t('access.errors.city') : null,
-      hostel: f.hostel.trim().length < 2 ? t('access.errors.hostels') : null,
-    });
-
-  const checkPay = (): Errors =>
-    clean({
-      method: accountsFor(accounts.data).length && !proof.method ? t('access.errors.method') : null,
-      file: !proof.file ? t('access.errors.file') : proof.file.type === 'application/pdf' && proof.file.size > MAX_FILE ? t('access.errors.fileBig') : null,
-    });
-
-  const next = async () => {
-    if (STEPS[step] === 'plan') return go(1);
-    if (STEPS[step] === 'you') {
-      const e = checkYou();
-      setErrors(e);
-      if (!Object.keys(e).length) go(2);
-      return;
-    }
-    const e = checkPay();
-    setErrors(e);
-    if (Object.keys(e).length) return;
-    setSending(true);
-    setSendError(null);
-    try {
-      await submitAccessRequest({
-        ownerName: f.ownerName,
-        hostelNames: [f.hostel.trim().replace(/\s+/g, ' ')],
-        city: f.city,
-        whatsapp: normalizePhone(f.whatsapp),
-        email: f.email,
-        beds: null,
-        plan: plan?.id ?? 'lifetime',
-        months: 1,
-        amount,
-        paymentMethod: (proof.method || 'jazzcash') as Exclude<ProofValue['method'], ''>,
-        transactionId: proof.tid,
-        wantedSlug: null,
-        brandColor: null,
-        address: null,
-        tenantContact: null,
-        logo: null,
-        proof: proof.file!,
-      });
-      clearDraft(DRAFT);
-      setDone(true);
-    } catch (err) {
-      const m = err instanceof Error ? err.message : '';
-      setSendError(m.includes('TOO_MANY') ? t('access.errors.tooMany') : friendlyError(err));
-    } finally {
-      setSending(false);
-    }
-  };
-
-  if (done) return <AccessDone whatsapp={whatsapp} />;
-
-  const key = STEPS[step];
-  const cta = key === 'plan' ? t('access.getLifetime') : key === 'you' ? t('common.next') : sending ? t('access.sending') : t('access.sendAmount', { amount: formatPKR(amount) });
+  const message = encodeURIComponent(t('access.whatsappMessage'));
+  const waLink = whatsapp ? `https://wa.me/${whatsapp}?text=${message}` : `https://wa.me/?text=${message}`;
 
   return (
-    <AccessShell
-      onBack={() => (step === 0 ? navigate('/login') : go(step - 1))}
-      step={step}
-      steps={STEPS.length}
-      whatsapp={whatsapp}
-      footer={
-        <>
-          {sendError && <p role="alert" className="text-body-sm text-error bg-error-container/60 px-3 py-2 rounded-xl mb-2">{sendError}</p>}
-          <button
-            onClick={next}
-            disabled={sending || (key === 'plan' && !plan && plans.isLoading)}
-            className="w-full h-14 rounded-full bg-primary text-on-primary font-bold text-body-lg shadow-lg active:scale-[0.98] transition-transform disabled:opacity-60"
+    <div className="min-h-[100dvh] bg-background flex flex-col">
+      <header className="max-w-md w-full mx-auto h-16 px-md flex items-center justify-between pt-[env(safe-area-inset-top)]">
+        <span className="flex items-center gap-2">
+          <HostelryLogo className="w-9 h-9 text-on-surface" />
+          <span className="font-bold text-body-lg">Hostelry</span>
+        </span>
+        <LanguageToggle className="bg-surface-card text-on-surface custom-shadow" />
+      </header>
+
+      <main className="flex-1 w-full max-w-md mx-auto flex flex-col justify-center px-md">
+        <div
+          className="overflow-hidden -mx-md"
+          onTouchStart={(e) => { touchX.current = e.touches[0].clientX; setPaused(true); }}
+          onTouchEnd={(e) => onTouchEnd(e.changedTouches[0].clientX)}
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          aria-roledescription="carousel"
+        >
+          <div
+            className="flex transition-transform duration-700 ease-[cubic-bezier(.22,1,.36,1)]"
+            style={{ transform: `translateX(${(rtl ? 1 : -1) * index * 100}%)` }}
           >
-            {cta}
-          </button>
-          {key === 'plan' && whatsapp && (
-            <a
-              href={buildWhatsAppLink(whatsapp, t('access.whatsappMessage')) ?? '#'}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-2 w-full h-12 rounded-full bg-[#25D366] text-white font-bold text-body-md flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
-            >
-              <WhatsAppIcon />
-              {t('access.getOnWhatsapp')}
-            </a>
-          )}
-          {key === 'plan' && <p className="text-center text-xs text-on-surface-variant mt-2">{t('access.noMonthly')}</p>}
-        </>
-      }
-    >
-      <div key={key} className="animate-[fadeUp_.3s_ease-out]">
-        {key === 'plan' && (
-          <>
-            <div className="flex flex-col items-center text-center pt-2 pb-5">
-              <BrandMark className="w-12 h-12" />
-              <h1 className="font-headline-md text-headline-md mt-3 leading-tight">{t('access.title')}</h1>
-              <p className="text-body-sm text-on-surface-variant mt-1.5 max-w-xs">{t('access.subtitle')}</p>
-            </div>
-            {plans.isError ? <p className="text-body-sm text-error text-center">{t('admin.loadFailed')}</p> : <PlanCard plan={plan} loading={plans.isLoading} />}
-          </>
-        )}
+            {SLIDES.map(({ key, Art }, i) => (
+              <section key={key} className="w-full shrink-0 px-md" aria-hidden={i !== index} aria-roledescription="slide">
+                <div className="h-[min(340px,44dvh)]">
+                  <Art />
+                </div>
+                <h1 className="font-headline-md text-headline-md leading-tight text-center mt-6">{t(`showcase.${key}.title`)}</h1>
+                <p className="text-body-md text-on-surface-variant text-center mt-2 max-w-xs mx-auto">{t(`showcase.${key}.text`)}</p>
+              </section>
+            ))}
+          </div>
+        </div>
 
-        {key === 'you' && (
-          <>
-            <h1 className="font-headline-sm text-headline-sm mt-2">{t('access.aboutYou')}</h1>
-            <p className="text-body-sm text-on-surface-variant mt-1 mb-5">{t('access.aboutYouHint')}</p>
-            <IconInput icon="person" label={t('access.ownerName')} autoComplete="name" value={f.ownerName} error={errors.ownerName} onChange={(e) => set('ownerName', e.target.value)} />
-            <IconInput icon="apartment" label={t('access.hostelName')} value={f.hostel} error={errors.hostel} onChange={(e) => set('hostel', e.target.value)} placeholder={t('access.hostelPlaceholder')} />
-            <IconInput icon="chat" label={t('access.whatsapp')} hint={t('access.whatsappHint')} error={errors.whatsapp}>
-              <PhoneInput value={f.whatsapp} onChange={(v) => set('whatsapp', v)} className="flex-1 min-w-0 bg-transparent outline-none text-body-md" />
-            </IconInput>
-            <IconInput icon="mail" label={t('access.email')} hint={t('access.emailHint')} type="email" dir="ltr" autoComplete="email" value={f.email} error={errors.email} onChange={(e) => set('email', e.target.value)} />
-            <IconInput icon="location_on" label={t('access.city')} autoComplete="address-level2" value={f.city} error={errors.city} onChange={(e) => set('city', e.target.value)} />
-          </>
-        )}
+        <div className="flex justify-center gap-1.5 mt-5" role="tablist">
+          {SLIDES.map(({ key }, i) => (
+            <button
+              key={key}
+              role="tab"
+              aria-selected={i === index}
+              aria-label={t(`showcase.${key}.title`)}
+              onClick={() => go(i)}
+              className={`h-2 rounded-full transition-all duration-300 ${i === index ? 'w-7 bg-on-surface' : 'w-2 bg-outline-variant'}`}
+            />
+          ))}
+        </div>
+      </main>
 
-        {key === 'pay' && (
-          <>
-            <h1 className="font-headline-sm text-headline-sm mt-2">{t('access.payment')}</h1>
-            <div className="mt-3 mb-5 rounded-2xl bg-surface-card custom-shadow p-4 flex items-center gap-3">
-              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-300 to-orange-500 text-white flex items-center justify-center">
-                <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>workspace_premium</span>
-              </span>
-              <span className="flex-1 min-w-0">
-                <span className="block font-semibold text-body-sm">{t('access.planName', { name: plan?.name ?? 'Lifetime' })}</span>
-                <span className="block text-xs text-on-surface-variant truncate">{f.hostel}</span>
-              </span>
-              <span className="font-extrabold text-body-lg">{formatPKR(amount)}</span>
-            </div>
-            <PaymentProof accounts={accounts.data} value={proof} onChange={setProof} errors={{ method: errors.method, file: errors.file }} />
-          </>
-        )}
-      </div>
-    </AccessShell>
+      <footer className="max-w-md w-full mx-auto px-md pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <a
+          href={waLink}
+          target="_blank"
+          rel="noreferrer"
+          className="w-full h-14 rounded-full bg-[#25D366] text-white font-bold text-body-lg flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] transition-transform"
+        >
+          <WhatsAppIcon size={20} />
+          {t('showcase.cta')}
+        </a>
+        <p className="text-center text-body-sm text-on-surface-variant mt-4">
+          {t('showcase.haveAccount')}{' '}
+          <Link to="/login" className="font-bold text-on-surface">{t('showcase.signIn')}</Link>
+        </p>
+      </footer>
+    </div>
   );
 }

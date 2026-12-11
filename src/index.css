@@ -105,3 +105,50 @@ input[type='number']::-webkit-outer-spin-button {
 @media (prefers-reduced-motion: reduce) {
   [class*='animate-[fadeUp'] { animation: none !important; }
 }
+
+/* ---------- Phones ----------
+   iPhone Safari zooms the whole page in when you tap a field whose text is
+   smaller than 16px, and stays zoomed. 16px on phones stops that everywhere. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+/* Nothing may make the page wider than the screen (no sideways wobble). */
+html,
+body {
+  overflow-x: clip;
+}
+/* iPhone date fields ignore their width and push into the field next to them. */
+input[type='date'],
+input[type='time'],
+input[type='month'] {
+  min-width: 0;
+  max-width: 100%;
+}
+@supports (-webkit-touch-callout: none) {
+  input[type='date'],
+  input[type='time'],
+  input[type='month'] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+  }
+  input[type='date']::-webkit-date-and-time-value {
+    text-align: start;
+  }
+}
+
+/* Get access showcase: small cards float gently */
+@keyframes showcase-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+.showcase-float { animation: showcase-float 3.2s ease-in-out infinite; }
+.showcase-float-late { animation: showcase-float 3.6s ease-in-out 0.8s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .showcase-float, .showcase-float-late { animation: none; }
+}

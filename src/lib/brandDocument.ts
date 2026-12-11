@@ -47,7 +47,7 @@ export function applyBrandToDocument(brand: Brand) {
   pageTitle();
   const icon = brand.logoUrl ?? '/favicon.svg';
   setLink('icon', icon, { type: brand.logoUrl ? 'image/png' : 'image/svg+xml' });
-  setLink('apple-touch-icon', brand.logoUrl ?? '/icon-192.png');
+  setLink('apple-touch-icon', brand.logoUrl ?? '/apple-touch-icon.png');
   setMeta('apple-mobile-web-app-title', baseTitle.slice(0, 20));
   setMeta('application-name', baseTitle);
   setMeta('apple-mobile-web-app-capable', 'yes');

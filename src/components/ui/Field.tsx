@@ -4,7 +4,7 @@ export function Field({
   label, children, error, hint,
 }: { label: string; children: ReactNode; error?: string | null; hint?: string }) {
   return (
-    <div className="mb-3">
+    <div className="mb-3 min-w-0">
       <label className="block font-label-md text-label-md text-on-surface-variant mb-1">{label}</label>
       {children}
       {error ? (

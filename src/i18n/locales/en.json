@@ -220,7 +220,7 @@
     "chatWhatsApp": "Chat on WhatsApp",
     "ownTagline": "Sign in to manage your hostel",
     "getAccess": "Get access",
-    "promo": "Pay once, use forever. No monthly fee."
+    "promo": "See what Hostelry can do for your hostel."
   },
   "auth": {
     "errors": {
@@ -1514,6 +1514,51 @@
       },
       "share": "Share health card",
       "shareText": "{{name}} · {{month}}: beds filled {{occupancy}}%, rent collected {{collection}}%, profit {{profit}}"
+    }
+  },
+  "showcase": {
+    "cta": "Get Hostelry on WhatsApp",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in",
+    "dues": {
+      "title": "Know who owes today",
+      "text": "Due today, late and coming up, with one-tap WhatsApp reminders."
+    },
+    "receipts": {
+      "title": "Receipts on WhatsApp",
+      "text": "Every payment gets a numbered receipt with your hostel's name, as a picture, PDF or link."
+    },
+    "rooms": {
+      "title": "Every room and bed",
+      "text": "See who sleeps where, fill empty beds and share a vacancy card."
+    },
+    "hisaab": {
+      "title": "Your monthly hisaab",
+      "text": "Rent, guests, expenses and salaries in one sheet. Profit at a glance."
+    },
+    "brand": {
+      "title": "Your hostel, your app",
+      "text": "Your name and logo on the phone, in English and Urdu, with alerts every morning."
+    },
+    "art": {
+      "whoOwes": "Who owes today",
+      "late": "Late",
+      "dueToday": "Due today",
+      "paid": "Paid",
+      "room": "Room {{room}}",
+      "collected": "collected",
+      "reminderSent": "Reminder sent",
+      "receipt": "Payment receipt",
+      "rent": "Rent",
+      "paidBy": "Paid by JazzCash",
+      "image": "Picture",
+      "beds_one": "{{count}} bed",
+      "beds_other": "{{count}} beds",
+      "bedsFree_one": "{{count}} bed free",
+      "bedsFree_other": "{{count}} beds free",
+      "profit": "Profit this month",
+      "hisaabPdf": "Hisaab PDF",
+      "alert": "Rs 5,000 due today"
     }
   }
 }
